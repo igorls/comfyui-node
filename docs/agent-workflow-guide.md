@@ -435,3 +435,26 @@ Phase 5: Visual Review & Revise ◄── Phase 4: Save & Execute ────�
 5. **Scheduler Matching**: Match the exact scheduler (`beta57` for Krea2, `simple` for Z-Image AuraFlow) for artifact-free 8-step sampling.
 6. **Use Fixed Seeds for Targeted Tweaks**: Use `comfy_revise` with `seedPolicy: "keep"` when iterating prompts.
 7. **Inspect Crops Before Re-Generating**: Use `comfy_inspect` (`mode: "crop"`) to inspect fine textures before re-running.
+
+---
+
+## 7. Comparison: `comfyui-node` MCP vs. `Comfy-Org/comfy-mcp`
+
+Both `comfyui-node` and Comfy-Org's official [`comfy-mcp`](https://github.com/Comfy-Org/comfy-mcp) connect MCP-compatible coding agents to a local or self-hosted ComfyUI server over `stdio`, but they make fundamentally different architectural choices:
+
+| Dimension | **`comfyui-node` MCP** (`npx -y comfyui-node`) | **[`Comfy-Org/comfy-mcp`](https://github.com/Comfy-Org/comfy-mcp)** (`pip install comfy-mcp`) |
+| :--- | :--- | :--- |
+| **Runtime & Setup** | **Node 22+ or Bun** — single `npx -y comfyui-node` command, zero Python environment required; ships in the same npm package as the TypeScript SDK | **Python 3.10+** — requires installing both `comfy-mcp` and `comfy-cli>=1.14` (`pip install comfy-mcp "comfy-cli>=1.14"`) |
+| **ComfyUI Transport** | **In-process HTTP + WebSocket (`ComfyApi`)** — keeps a warm WebSocket connection, streams live MCP `notifications/progress`, and recovers completed runs via `/history` without spawning child processes | **Subprocess wrapper around `comfy-cli`** — every MCP tool call shells out to `comfy --where local --json <subcommand>` and parses the CLI JSON envelope |
+| **Tool Surface & Context Footprint** | **9 focused tools** (`comfy_info`, `comfy_nodes`, `comfy_recipes`, `comfy_validate`, `comfy_workflows`, `comfy_generate`, `comfy_inspect`, `comfy_revise`, `comfy_job`) — keeps tool-schema tokens compact and deterministic | **~40 CLI-passthrough tools** covering generation, discovery, workflow editing, model downloads, custom-node installation, and local server process management |
+| **Visual Inspection & Seed Lineage** | **Built-in `sharp` vision pipeline** — returns inline MCP `ImageContent` contact sheets (`comfy_inspect`: `contact_sheet`, `image`, `crop`, `compare` parent-vs-child) and branches runs via `comfy_revise` with recorded `parentRunId` lineage | **CLI media processing** — video contact sheets, audio waveforms, and output file harvesting via `comfy-cli` |
+| **Recipe Scaffolding** | **Hardware-matched canonical recipes (`comfy_recipes`)** — auto-detects installed UNETs/checkpoints/CLIPs/VAEs (`krea2_turbo`, `z_image_turbo`, `sdxl_base`, `flux_schnell`) and scaffolds a pre-wired, validated graph | **Ecosystem template search** — searches local templates and the Comfy ecosystem catalog |
+| **Server & Package Administration** | **Scoped to workflow authoring & execution** — never starts/stops processes or installs arbitrary Python node packages on the host | **Full host lifecycle management** — includes tools to launch, stop, and restart the ComfyUI server process, pull model weights, and run `install_node` |
+| **Shared SDK & Multi-GPU Pools** | **Same library in app & agent** — the workflows your agent authors and validates run unchanged in your TypeScript app on `ComfyApi`, `WorkflowPool`, or `MultiWorkflowPool` | **Dedicated MCP wrapper** — pairs with `comfy-cli` (and Comfy-Org's hosted `https://cloud.comfy.org/mcp` for cloud execution) |
+| **License** | **MIT** | **AGPL-3.0-or-later** (or commercial license) |
+
+### When to choose which
+
+- **Use `comfyui-node` MCP** when you want a zero-Python `npx` command, a compact 9-tool surface that preserves agent context budget, tight visual iteration (`contact_sheet` → `crop` → `comfy_revise` with `seedPolicy: "keep"` and recorded parent/child lineage), live WebSocket progress notifications, or one MIT-licensed package shared between your coding agent and your TypeScript/Node application.
+- **Use [`Comfy-Org/comfy-mcp`](https://github.com/Comfy-Org/comfy-mcp)** when you already manage your installation with `comfy-cli` and want the agent to administer the ComfyUI host itself (starting/restarting the local ComfyUI process, downloading checkpoints, installing custom node packs) or route jobs to Comfy Cloud.
+

@@ -4,3 +4,10 @@ node_modules
 .env
 .archive
 test-output/
+
+_site/
+.impeccable/specimen-tmp/
+.impeccable/review/
+.impeccable/refs/
+.impeccable/mocks/
+.impeccable/questions/

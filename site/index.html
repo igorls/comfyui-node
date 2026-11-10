@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>comfyui-node · Grow images from typed code</title>
+  <meta name="description" content="A fully typed TypeScript client for ComfyUI, with live progress and preview frames, multi-GPU pools, and a bundled MCP server for Claude Code, Codex and Cursor.">
+  <meta name="theme-color" content="#14306b">
+  <meta property="og:title" content="comfyui-node · Grow images from typed code">
+  <meta property="og:description" content="TypeScript SDK and MCP server for ComfyUI. Every image on this site was rendered by it.">
+  <meta property="og:image" content="specimens/hero-20251-euler.webp">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/bodoni-moda-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/hanken-grotesk-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="specimens/cyanotype-plate-ground.webp" as="image">
+  <link rel="preload" href="specimens/hero-20251-euler.webp" as="image">
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="assets/site.css">
+  <script src="assets/site.js" defer></script>
+</head>
+<body>
+  <!-- Cyanotype duotone: maps luminance onto Prussian blue (shadow) and cyan-white (light). -->
+  <svg class="sr-only" aria-hidden="true" focusable="false">
+    <filter id="cyanotype" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="0.30 0.59 0.11 0 0  0.30 0.59 0.11 0 0  0.30 0.59 0.11 0 0  0 0 0 1 0"/>
+      <feComponentTransfer>
+        <feFuncR type="table" tableValues="0.035 0.10 0.55 0.93"/>
+        <feFuncG type="table" tableValues="0.090 0.24 0.72 0.96"/>
+        <feFuncB type="table" tableValues="0.240 0.50 0.88 0.98"/>
+      </feComponentTransfer>
+    </filter>
+  </svg>
+
+  <a class="skip" href="#doors">Skip to the install options</a>
+
+  <header class="plate hero" id="top">
+    <nav class="nav" aria-label="Primary">
+      <a class="nav__mark" href="./" aria-label="comfyui-node home">comfyui-node</a>
+      <ul class="nav__links">
+        <li><a href="docs/">Guides</a></li>
+        <li><a href="#register">API</a></li>
+        <li><a href="#doors">MCP tools</a></li>
+        <li><a href="docs/changelog.html">Changelog</a></li>
+        <li><a href="https://github.com/igorls/comfyui-node">GitHub</a></li>
+      </ul>
+      <button class="nav__cta" type="button" data-copy="npm install comfyui-node">
+        <span class="nav__cta-text">npm i comfyui-node</span>
+        <span class="copy-status" aria-live="polite"></span>
+      </button>
+    </nav>
+
+    <div class="hero__grid">
+      <div class="hero__copy">
+        <h1 class="hero__title">Grow images <span class="br">from <em>typed</em> code.</span></h1>
+        <p class="hero__lede">A fully typed client for your ComfyUI server: tweak workflows, stream progress and preview frames, spread jobs across GPUs. And one command hands the same server to Claude Code, Codex or Cursor.</p>
+
+        <div class="doors" role="group" aria-label="Install">
+          <div class="door">
+            <p class="door__name">For your app</p>
+            <div class="door__line">
+              <code>npm install comfyui-node</code>
+              <button class="copy" type="button" data-copy="npm install comfyui-node" aria-label="Copy npm install command">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="6.5" y="6.5" width="10" height="10" rx="0.5"/><path d="M13.5 6.5V3.5h-10v10h3"/></svg>
+                <span class="copy-status" aria-live="polite"></span>
+              </button>
+            </div>
+          </div>
+          <div class="door">
+            <p class="door__name">For your agent</p>
+            <div class="door__line">
+              <code>npx -y comfyui-node</code>
+              <button class="copy" type="button" data-copy="npx -y comfyui-node" aria-label="Copy MCP server command">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="6.5" y="6.5" width="10" height="10" rx="0.5"/><path d="M13.5 6.5V3.5h-10v10h3"/></svg>
+                <span class="copy-status" aria-live="polite"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <p class="hero__compat">TypeScript SDK + MCP server · v1.12.0 · tracks ComfyUI v0.44 · Node 22+ and Bun · MIT</p>
+      </div>
+
+      <figure class="hero__specimen" data-hero>
+        <div class="mount">
+          <div class="plate-print" data-stage="final">
+            <canvas class="plate-print__noise" width="104" height="128" aria-hidden="true"></canvas>
+            <img class="plate-print__frame" src="specimens/hero-20251-euler-step6.webp" width="416" height="512" alt="" aria-hidden="true" decoding="async">
+            <img class="plate-print__final" src="specimens/hero-20251-euler.webp" width="832" height="1024"
+                 alt="Pressed red and violet seaweed fronds on black archival paper, rendered by comfyui-node with seed 20251" decoding="async">
+          </div>
+          <span class="tape tape--a" aria-hidden="true"></span>
+          <span class="tape tape--b" aria-hidden="true"></span>
+          <span class="tape tape--c" aria-hidden="true"></span>
+        </div>
+
+        <figcaption class="label label--hero">
+          <p class="label__title"><em>Rhodophyta</em>, seed <span data-field="seed">20251</span></p>
+
+          <fieldset class="chips">
+            <legend>Seed</legend>
+            <label><input type="radio" name="seed" value="1843"><span>1843</span></label>
+            <label><input type="radio" name="seed" value="20251" checked><span>20251</span></label>
+            <label><input type="radio" name="seed" value="77115"><span>77115</span></label>
+          </fieldset>
+          <fieldset class="chips">
+            <legend>Sampler</legend>
+            <label><input type="radio" name="sampler" value="euler" checked><span>euler</span></label>
+            <label><input type="radio" name="sampler" value="exp_heun_2_x0"><span>exp_heun_2_x0</span></label>
+          </fieldset>
+
+<pre class="label__code"><code><span class="t-k">const</span> job = <span class="t-k">await</span> api.<span class="t-f">run</span>(
+  Workflow.<span class="t-f">from</span>(krea2Turbo)
+    .<span class="t-f">set</span>(<span class="t-s">'56.inputs.seed'</span>, <span class="t-n" data-field="seed">20251</span>)
+    .<span class="t-f">set</span>(<span class="t-s">'56.inputs.sampler_name'</span>, <span class="t-s">'<span data-field="sampler">euler</span>'</span>));
+job.<span class="t-f">on</span>(<span class="t-s">'preview'</span>, show);  <span class="t-c">// every step, live</span></code></pre>
+
+          <p class="label__meta">
+            <span><b>Acc. 0001</b></span><span>krea2_turbo · 8 steps · 832 × 1024</span>
+            <span><b data-field="elapsed">2.8 s</b> on <span data-field="gpu">RTX PRO 6000 Blackwell</span></span>
+          </p>
+        </figcaption>
+      </figure>
+    </div>
+
+    <div class="hero__foot">
+      <ol class="stages" aria-label="Sampling states">
+        <li data-stage-key="noise"><i aria-hidden="true"></i>noise</li>
+        <li data-stage-key="step2"><i aria-hidden="true"></i>step 2</li>
+        <li data-stage-key="step4"><i aria-hidden="true"></i>step 4</li>
+        <li data-stage-key="step6"><i aria-hidden="true"></i>step 6</li>
+        <li data-stage-key="final" class="is-now"><i aria-hidden="true"></i>step 8</li>
+      </ol>
+      <p class="sr-only" aria-live="polite" data-stage-announce></p>
+      <p class="plate-legend">Plate I · <em>Rhodophyta</em>, three seeds, two samplers</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="plate doors-plate" id="doors" aria-labelledby="doors-title">
+      <div class="plate__head">
+        <h2 class="plate__title" id="doors-title">Two ways in.</h2>
+        <p class="plate__lede">The same package is a library you import and a server your agent runs. Both talk only to the ComfyUI URL you give them.</p>
+      </div>
+
+      <div class="doors-plate__grid">
+        <article class="label label--sheet" aria-labelledby="app-title">
+          <h3 class="label__title" id="app-title">Tweak a saved workflow, run it, read the outputs.</h3>
+<pre class="label__code label__code--long"><code><span class="t-k">import</span> { ComfyApi, Workflow } <span class="t-k">from</span> <span class="t-s">'comfyui-node'</span>;
+<span class="t-k">import</span> base <span class="t-k">from</span> <span class="t-s">'./txt2img.json'</span>;
+
+<span class="t-k">const</span> api = <span class="t-k">await new</span> <span class="t-f">ComfyApi</span>(<span class="t-s">'http://127.0.0.1:8188'</span>).<span class="t-f">ready</span>();
+
+<span class="t-k">const</span> wf = Workflow.<span class="t-f">from</span>(base)
+  .<span class="t-f">set</span>(<span class="t-s">'6.inputs.text'</span>, <span class="t-s">'A dramatic cinematic landscape'</span>)
+  .<span class="t-f">set</span>(<span class="t-s">'3.inputs.seed'</span>, <span class="t-n">-1</span>)     <span class="t-c">// randomized for you</span>
+  .<span class="t-f">output</span>(<span class="t-s">'images:9'</span>);
+
+<span class="t-k">const</span> job = <span class="t-k">await</span> api.<span class="t-f">run</span>(wf, { autoDestroy: <span class="t-k">true</span> });
+job.<span class="t-f">on</span>(<span class="t-s">'progress_pct'</span>, (pct) =&gt; console.<span class="t-f">log</span>(<span class="t-s">`${pct}%`</span>));
+
+<span class="t-k">const</span> result = <span class="t-k">await</span> job.<span class="t-f">done</span>();
+<span class="t-k">for</span> (<span class="t-k">const</span> img <span class="t-k">of</span> result.images.images) {
+  console.<span class="t-f">log</span>(api.ext.file.<span class="t-f">getPathImage</span>(img));
+}</code></pre>
+          <dl class="tools tools--sdk">
+            <div><dt>Workflow.from</dt><dd>Dot-path <code>.set()</code>, named output aliases, <code>.attachImage()</code>, and deterministic structure hashing</dd></div>
+            <div><dt>api.run(wf)</dt><dd>Streams <code>progress_pct</code>, <code>preview</code>, and <code>preview_meta</code> frames, with automatic <code>/history</code> recovery</dd></div>
+            <div><dt>PromptBuilder</dt><dd>Typed input/output keys when reusable graphs outgrow raw node numbers</dd></div>
+            <div><dt>WorkflowPool</dt><dd>Multi-GPU job queue with health checks, node profiling, timeouts, and smart failover</dd></div>
+          </dl>
+          <p class="label__meta label__meta--foot">
+            <span><b>Acc. 0002</b> · In your app (TypeScript SDK)</span>
+            <span class="label__links"><a href="docs/getting-started.html">Getting started</a> · <a href="docs/workflow-guide.html">Workflow guide</a></span>
+          </p>
+        </article>
+
+        <article class="label label--sheet label--agent" aria-labelledby="agent-title">
+          <h3 class="label__title" id="agent-title">Let your coding agent build, run and review workflows.</h3>
+
+          <div class="tabs" data-tabs>
+            <div class="tabs__list" role="tablist" aria-label="Agent">
+              <button role="tab" id="tab-claude" aria-controls="panel-claude" aria-selected="true">Claude Code</button>
+              <button role="tab" id="tab-codex" aria-controls="panel-codex" aria-selected="false" tabindex="-1">Codex</button>
+              <button role="tab" id="tab-cursor" aria-controls="panel-cursor" aria-selected="false" tabindex="-1">Cursor · Claude Desktop</button>
+            </div>
+            <div class="tabs__panel" role="tabpanel" id="panel-claude" aria-labelledby="tab-claude">
+<pre class="label__code"><code>claude mcp add comfyui -- npx -y comfyui-node \
+  --url http://127.0.0.1:8188 --workflow-dir ./workflows</code></pre>
+              <button class="copy copy--text" type="button" data-copy="claude mcp add comfyui -- npx -y comfyui-node --url http://127.0.0.1:8188 --workflow-dir ./workflows">Copy command<span class="copy-status" aria-live="polite"></span></button>
+            </div>
+            <div class="tabs__panel" role="tabpanel" id="panel-codex" aria-labelledby="tab-codex" hidden>
+<pre class="label__code"><code><span class="t-c"># ~/.codex/config.toml</span>
+[mcp_servers.comfyui]
+command = <span class="t-s">"npx"</span>
+args = [<span class="t-s">"-y"</span>, <span class="t-s">"comfyui-node"</span>, <span class="t-s">"--url"</span>, <span class="t-s">"http://127.0.0.1:8188"</span>,
+        <span class="t-s">"--workflow-dir"</span>, <span class="t-s">"./workflows"</span>]</code></pre>
+              <button class="copy copy--text" type="button" data-copy='[mcp_servers.comfyui]
+command = "npx"
+args = ["-y", "comfyui-node", "--url", "http://127.0.0.1:8188", "--workflow-dir", "./workflows"]'>Copy config<span class="copy-status" aria-live="polite"></span></button>
+            </div>
+            <div class="tabs__panel" role="tabpanel" id="panel-cursor" aria-labelledby="tab-cursor" hidden>
+<pre class="label__code"><code>{
+  <span class="t-s">"mcpServers"</span>: {
+    <span class="t-s">"comfyui"</span>: {
+      <span class="t-s">"command"</span>: <span class="t-s">"npx"</span>,
+      <span class="t-s">"args"</span>: [<span class="t-s">"-y"</span>, <span class="t-s">"comfyui-node"</span>, <span class="t-s">"--url"</span>, <span class="t-s">"http://127.0.0.1:8188"</span>]
+    }
+  }
+}</code></pre>
+              <button class="copy copy--text" type="button" data-copy='{
+  "mcpServers": {
+    "comfyui": {
+      "command": "npx",
+      "args": ["-y", "comfyui-node", "--url", "http://127.0.0.1:8188"]
+    }
+  }
+}'>Copy JSON<span class="copy-status" aria-live="polite"></span></button>
+            </div>
+          </div>
+
+          <dl class="tools">
+            <div><dt>comfy_info</dt><dd>Reachability, GPU and RAM, queue, installed models, runnable recipes</dd></div>
+            <div><dt>comfy_nodes</dt><dd>Search installed nodes and read exact pin schemas</dd></div>
+            <div><dt>comfy_recipes</dt><dd>Scaffold a ready-to-run graph for the models you have</dd></div>
+            <div><dt>comfy_validate</dt><dd>Check wiring and types against live node definitions</dd></div>
+            <div><dt>comfy_workflows</dt><dd>List, save and delete stored workflows and their slots</dd></div>
+            <div><dt>comfy_generate</dt><dd>Run with overrides, candidate count, seed policy, attachments</dd></div>
+            <div><dt>comfy_inspect</dt><dd>Contact sheets, single images, crops, before and after</dd></div>
+            <div><dt>comfy_revise</dt><dd>Branch a new run from a previous one, keeping lineage</dd></div>
+            <div><dt>comfy_job</dt><dd>Check, wait on, or cancel a run</dd></div>
+          </dl>
+          <p class="label__meta label__meta--foot">
+            <span><b>Acc. 0003</b> · In your agent (MCP stdio)</span>
+            <span class="label__links"><a href="docs/agent-workflow-guide.html">AI agent guide</a> · <a href="#mcp-compare">Compare with comfy-mcp</a></span>
+          </p>
+        </article>
+      </div>
+
+      <div class="mcp-compare" id="mcp-compare" aria-labelledby="mcp-compare-title">
+        <div class="mcp-compare__head">
+          <h3 class="mcp-compare__title" id="mcp-compare-title">How the bundled MCP server compares with <a href="https://github.com/Comfy-Org/comfy-mcp" rel="noopener">Comfy-Org/comfy-mcp</a>.</h3>
+          <p class="mcp-compare__lede">Comfy-Org’s official local MCP server wraps <code>comfy-cli</code> in Python to manage and run a local ComfyUI installation. <code>comfyui-node</code> takes a direct, in-process TypeScript path built around a compact 9-tool surface, inline visual contact sheets, and recorded seed lineage.</p>
+        </div>
+        <div class="hosts__table-wrap">
+          <table class="hosts__table mcp-compare__table">
+            <caption>Architectural comparison · <a href="docs/agent-workflow-guide.html#7-comparison-comfyui-node-mcp-vs-comfy-orgcomfy-mcp">full breakdown in the AI agent guide</a></caption>
+            <thead>
+              <tr>
+                <th scope="col">Dimension</th>
+                <th scope="col">comfyui-node MCP (<code>npx -y comfyui-node</code>)</th>
+                <th scope="col">Official <a href="https://github.com/Comfy-Org/comfy-mcp" rel="noopener">Comfy-Org/comfy-mcp</a></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Runtime &amp; setup</td>
+                <td><b>Node 22+ or Bun</b> · single <code>npx -y comfyui-node</code> command, zero Python setup; ships inside the SDK package</td>
+                <td><b>Python 3.10+</b> · <code>pip install comfy-mcp "comfy-cli&gt;=1.14"</code></td>
+              </tr>
+              <tr>
+                <td>ComfyUI transport</td>
+                <td><b>In-process HTTP + WebSocket (<code>ComfyApi</code>)</b> · persistent socket, live <code>notifications/progress</code>, automatic <code>/history</code> recovery</td>
+                <td><b>CLI subprocess wrapper</b> · each tool call spawns <code>comfy --where local --json …</code> and parses the CLI output</td>
+              </tr>
+              <tr>
+                <td>Tool surface</td>
+                <td><b>9 focused tools</b> · compact, deterministic tool-schema footprint; node and model catalogs queried on demand</td>
+                <td><b>~40 CLI-passthrough tools</b> · generation, discovery, workflow slots, plus host process &amp; package management</td>
+              </tr>
+              <tr>
+                <td>Visual review &amp; lineage</td>
+                <td><b>Inline <code>sharp</code> vision pipeline</b> · labeled contact sheets, region crops, side-by-side parent/child diffs, and <code>comfy_revise</code> with <code>parentRunId</code> lineage</td>
+                <td><b><code>comfy-cli</code> media tools</b> · video contact sheets, audio waveforms, and output file harvesting</td>
+              </tr>
+              <tr>
+                <td>Host lifecycle vs. app reuse</td>
+                <td><b>Scoped to workflows &amp; runs</b> · the exact graphs your agent builds run unchanged in TypeScript on <code>ComfyApi</code> and <code>WorkflowPool</code></td>
+                <td><b>Full host administration</b> · can start/stop/restart ComfyUI, pull models, and run <code>install_node</code> via <code>comfy-cli</code></td>
+              </tr>
+              <tr>
+                <td>License</td>
+                <td><code>MIT</code></td>
+                <td><code>AGPL-3.0-or-later</code> / commercial dual license</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="plate-legend">Plate II · two front doors, one library</p>
+    </section>
+
+    <section class="plate develop-plate" id="develop" aria-labelledby="develop-title" data-develop-plate>
+      <div class="plate__head">
+        <h2 class="plate__title" id="develop-title">Watch it <em>develop</em>.</h2>
+        <p class="plate__lede">ComfyUI streams a preview frame at every sampling step. comfyui-node decodes each one straight off the WebSocket, with its node and prompt metadata, so you can show the image forming instead of a spinner.</p>
+      </div>
+
+      <div class="develop">
+        <div class="develop__stage">
+          <div class="plate-print" data-stage="final" data-develop-print>
+            <canvas class="plate-print__noise" width="104" height="128" data-noise-seed="77115" aria-hidden="true"></canvas>
+            <img class="plate-print__frame" src="specimens/hero-77115-euler-step6.webp" width="416" height="512" alt="" aria-hidden="true">
+            <img class="plate-print__final" src="specimens/hero-77115-euler.webp" width="832" height="1024" loading="lazy"
+                 alt="Pressed seaweed on black paper, seed 77115, shown at the selected sampling step">
+          </div>
+          <span class="tape tape--a" aria-hidden="true"></span>
+          <span class="tape tape--b" aria-hidden="true"></span>
+          <p class="develop__readout" aria-hidden="true"><span data-readout>8</span><small>/ 8</small></p>
+        </div>
+
+        <div class="develop__side">
+          <ol class="develop__ruler" aria-label="Sampling states for seed 77115">
+            <li><button type="button" data-goto="0"><span class="develop__thumb develop__thumb--noise"><canvas width="52" height="64" data-noise-seed="77115"></canvas></span><span class="develop__state">noise</span><span class="develop__what">seeded latent, before the first step</span></button></li>
+            <li><button type="button" data-goto="1"><span class="develop__thumb"><img src="specimens/hero-77115-euler-step2.webp" width="416" height="512" alt=""></span><span class="develop__state">step 2</span><span class="develop__what">a violet mass on dark paper</span></button></li>
+            <li><button type="button" data-goto="2"><span class="develop__thumb"><img src="specimens/hero-77115-euler-step4.webp" width="416" height="512" alt=""></span><span class="develop__state">step 4</span><span class="develop__what">the frond's outline appears</span></button></li>
+            <li><button type="button" data-goto="3"><span class="develop__thumb"><img src="specimens/hero-77115-euler-step6.webp" width="416" height="512" alt=""></span><span class="develop__state">step 6</span><span class="develop__what">branches resolve</span></button></li>
+            <li><button type="button" data-goto="4"><span class="develop__thumb"><img src="specimens/hero-77115-euler.webp" width="832" height="1024" alt="" loading="lazy"></span><span class="develop__state">step 8</span><span class="develop__what">final, decoded by the VAE</span></button></li>
+          </ol>
+
+          <div class="develop__scrub">
+            <label for="scrub">Scrub the steps</label>
+            <input id="scrub" type="range" min="0" max="4" step="1" value="4" aria-valuetext="step 8, final">
+          </div>
+
+          <div class="label label--note">
+<pre class="label__code"><code><span class="t-k">const</span> job = <span class="t-k">await</span> api.<span class="t-f">run</span>(wf);
+
+job.<span class="t-f">on</span>(<span class="t-s">'progress_pct'</span>, (pct) =&gt; bar.value = pct);
+job.<span class="t-f">on</span>(<span class="t-s">'preview_meta'</span>, ({ blob, metadata }) =&gt; {
+  <span class="t-c">// metadata.node_id === '56', the KSampler</span>
+  frame.src = URL.<span class="t-f">createObjectURL</span>(blob);
+});</code></pre>
+            <p class="label__meta"><span><b>Acc. 0003-B</b> · seed 77115</span><span>euler · beta57</span><span>8 steps, 8 preview frames · <b>2.9 s</b> end to end</span></p>
+          </div>
+        </div>
+      </div>
+      <p class="plate-legend">Plate III · one render, five states</p>
+    </section>
+
+    <section class="plate series-plate" id="series" aria-labelledby="series-title">
+      <div class="plate__head">
+        <h2 class="plate__title" id="series-title">Seeds, <em>kept</em> and revised.</h2>
+        <p class="plate__lede">Ask an agent for four candidates and it gets four real renders and a contact sheet to judge them. Ask for a revision and it branches a child run from the parent, same seed, with the lineage recorded.</p>
+      </div>
+
+      <div class="series">
+        <ul class="series__drawer" aria-label="Four candidates from one prompt">
+          <li><button class="specimen" type="button" aria-pressed="false"><img src="specimens/series-5100.webp" width="640" height="640" alt="Iridescent jewel beetle on black velvet, seed 5100" loading="lazy"><span class="specimen__tag">seed 5100</span></button></li>
+          <li><button class="specimen" type="button" aria-pressed="false"><img src="specimens/series-5101.webp" width="640" height="640" alt="Iridescent jewel beetle on black velvet, seed 5101" loading="lazy"><span class="specimen__tag">seed 5101</span></button></li>
+          <li><button class="specimen" type="button" aria-pressed="false"><img src="specimens/series-5102.webp" width="640" height="640" alt="Iridescent jewel beetle on black velvet, seed 5102" loading="lazy"><span class="specimen__tag">seed 5102</span></button></li>
+          <li><button class="specimen" type="button" aria-pressed="false"><img src="specimens/series-5103.webp" width="640" height="640" alt="Iridescent jewel beetle on black velvet, seed 5103" loading="lazy"><span class="specimen__tag">seed 5103</span></button></li>
+        </ul>
+        <p class="series__note"><em>Coleoptera · Buprestidae</em> — four sequential seeds (<code>5100</code>–<code>5103</code>) rendered in one <code>comfy_generate</code> call. The model holds the species; the seed varies the specimen. Hover or tap any plate to develop its full colour.</p>
+        <div class="label label--note series__label">
+<pre class="label__code"><code>{ workflow: krea2Turbo, count: <span class="t-n">4</span>,
+  seed: <span class="t-n">5100</span>, seedPolicy: <span class="t-s">'sequential'</span> }</code></pre>
+          <p class="label__meta"><span><b>Acc. 0004</b> · MCP <code>comfy_generate</code></span><span>4 candidates · <b>9.4 s</b> for the set</span></p>
+        </div>
+
+        <div class="lineage">
+          <button class="specimen specimen--tall" type="button" aria-pressed="false"><img src="specimens/revise-parent.webp" width="640" height="788" alt="Halved nautilus shell on black slate in warm tungsten light, the parent run" loading="lazy"><span class="specimen__tag">parent · seed 2718</span></button>
+          <div class="lineage__bracket" aria-hidden="true"><svg viewBox="0 0 120 40" preserveAspectRatio="none"><path d="M2 38 V20 H118 V38 M60 20 V2" vector-effect="non-scaling-stroke"/></svg></div>
+          <button class="specimen specimen--tall" type="button" aria-pressed="false"><img src="specimens/revise-child.webp" width="640" height="788" alt="The same halved nautilus shell in cold blue moonlight, the revised child run" loading="lazy"><span class="specimen__tag">child · seed 2718</span></button>
+          <div class="label label--note lineage__label">
+<pre class="label__code"><code>{ runId: <span class="t-s">'run_…9187fb80'</span>,
+  seedPolicy: <span class="t-s">'keep'</span>,
+  prompt: <span class="t-s">'…cold blue moonlight, deep shadows'</span>,
+  note: <span class="t-s">'Same shell, same seed: swap warm'</span>
+      + <span class="t-s">' tungsten for cold moonlight'</span> }</code></pre>
+            <p class="label__meta"><span><b>Acc. 0005</b> · MCP <code>comfy_revise</code></span><span>parentRunId recorded · seed kept: 2718</span></p>
+          </div>
+        </div>
+      </div>
+      <p class="plate-legend">Plate IV · one beetle in four seeds, one shell revised · hover or tap a specimen to develop it</p>
+    </section>
+
+    <section class="plate hosts-plate" id="hosts" aria-labelledby="hosts-title">
+      <div class="plate__head">
+        <h2 class="plate__title" id="hosts-title">One job, many GPUs.</h2>
+        <p class="plate__lede">WorkflowPool spreads jobs across ComfyUI instances with health checks, per-node profiling, timeouts and failover that blocks a workflow on a host, not the host. MultiWorkflowPool goes further: register a different variant of the same render per host, and it runs the one whose host is free.</p>
+      </div>
+
+      <div class="hosts">
+        <div class="hosts__left">
+          <div class="hosts__table-wrap">
+            <table class="hosts__table">
+              <caption>One logical render (<em>Adiantum</em>, seed 4210), a distinct workflow variant per GPU</caption>
+              <thead><tr><th scope="col">Host</th><th scope="col">Variant</th><th scope="col">Structure hash</th><th scope="col">State</th></tr></thead>
+              <tbody>
+                <tr><td>blackwell:8188</td><td>krea2_turbo · nvfp4</td><td class="num">0247…1aba</td><td><span class="state state--busy">rendered · 3.1 s</span></td></tr>
+                <tr class="is-now"><td>ampere:8188</td><td>z_image_turbo · nvfp4</td><td class="num">4f65…a8f1</td><td><span class="state state--now">idle → takes job 42</span></td></tr>
+                <tr><td>studio:8188</td><td>general queue</td><td class="num">—</td><td><span class="state">health check ok</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <ul class="hosts__facts">
+            <li><b>SmartFailoverStrategy</b> cools a workflow down on the host that failed it, and keeps routing it elsewhere.</li>
+            <li><b>executionStartTimeoutMs</b> and <b>nodeExecutionTimeoutMs</b> catch stuck servers and nodes.</li>
+            <li><b>enableProfiling</b> returns per-node timings and the slowest nodes for every job.</li>
+            <li><b>completedJobRetention</b> keeps long-running pools at a bounded memory footprint.</li>
+          </ul>
+        </div>
+        <div class="hosts__right">
+          <div class="hosts__variants" aria-label="Two workflow variants of the same fern specimen">
+            <div class="hosts__variant">
+              <span class="tape tape--var-a" aria-hidden="true"></span>
+              <button class="specimen specimen--tall" type="button" aria-pressed="false">
+                <img src="specimens/variant-krea2.webp" width="640" height="788" alt="Pressed maidenhair fern frond on black archival paper, rendered by krea2_turbo (hash 0247…1aba) with seed 4210" loading="lazy">
+                <span class="specimen__tag">krea2_turbo · 0247…1aba · 3.1 s</span>
+              </button>
+            </div>
+            <div class="hosts__variant">
+              <span class="tape tape--var-b" aria-hidden="true"></span>
+              <button class="specimen specimen--tall" type="button" aria-pressed="false">
+                <img src="specimens/variant-zimage.webp" width="640" height="788" alt="Pressed maidenhair fern frond on black archival paper, rendered by z_image_turbo (hash 4f65…a8f1) with seed 4210" loading="lazy">
+                <span class="specimen__tag">z_image_turbo · 4f65…a8f1 · 10.6 s</span>
+              </button>
+            </div>
+          </div>
+          <div class="label label--note hosts__label">
+<pre class="label__code"><code><span class="t-k">const</span> krea2  = Workflow.<span class="t-f">from</span>(graphKrea2).<span class="t-f">updateHash</span>();  <span class="t-c">// 0247…1aba</span>
+<span class="t-k">const</span> zImage = Workflow.<span class="t-f">from</span>(graphZImage).<span class="t-f">updateHash</span>(); <span class="t-c">// 4f65…a8f1</span>
+
+pool.<span class="t-f">addClient</span>(<span class="t-s">'http://blackwell:8188'</span>, { workflowAffinity: [krea2] });
+pool.<span class="t-f">addClient</span>(<span class="t-s">'http://ampere:8188'</span>,    { workflowAffinity: [zImage] });
+<span class="t-k">await</span> pool.<span class="t-f">init</span>();
+
+<span class="t-c">// runs on whichever host is free, with that host's own variant</span>
+<span class="t-k">const</span> id = <span class="t-k">await</span> pool.<span class="t-f">submitToVariants</span>([krea2, zImage]);
+<span class="t-k">const</span> out = <span class="t-k">await</span> pool.<span class="t-f">waitForJobCompletion</span>(id);</code></pre>
+            <p class="label__meta"><span><b>Acc. 0006</b> · <code>MultiWorkflowPool.submitToVariants</code></span><span>seed 4210 · two architectures, one logical job</span></p>
+          </div>
+        </div>
+      </div>
+      <p class="plate-legend">Plate V · <a href="docs/workflow-pool.html">WorkflowPool</a> · <a href="docs/hash-routing-guide.html">hash-based routing</a></p>
+    </section>
+
+    <section class="register-plate" id="register" aria-labelledby="register-title">
+      <div class="register">
+        <span class="tape tape--reg-a" aria-hidden="true"></span>
+        <span class="tape tape--reg-b" aria-hidden="true"></span>
+        <h2 class="register__title" id="register-title">The register.</h2>
+        <p class="register__lede">Everything on <code>api.ext</code>, typed and current with ComfyUI v0.44, plus every guide.</p>
+
+        <div class="register__cols">
+          <div>
+            <h3 class="register__head">api.ext</h3>
+            <ol class="register__list">
+              <li><span class="acc">E-01</span><code>queue</code><span>Queue prompts with your own prompt id, partial execution targets and workflow metadata</span></li>
+              <li><span class="acc">E-02</span><code>jobs</code><span>List jobs, and cancel any of them whether running or pending</span></li>
+              <li><span class="acc">E-03</span><code>history</code><span>Read, page, delete and clear prompt history</span></li>
+              <li><span class="acc">E-04</span><code>node</code><span>Node definitions (V1 and V3 COMBO), checkpoints, LoRAs, samplers, replacements</span></li>
+              <li><span class="acc">E-05</span><code>model</code><span>Model folders, files and safetensors metadata</span></li>
+              <li><span class="acc">E-06</span><code>file</code><span>Upload images and masks, /view previews, user data v1 and v2</span></li>
+              <li><span class="acc">E-07</span><code>assets</code><span>List, upload, tag, download, seed and prune assets</span></li>
+              <li><span class="acc">E-08</span><code>system</code><span>System stats and freeing VRAM</span></li>
+              <li><span class="acc">E-09</span><code>misc</code><span>Embeddings, extensions, global subgraphs, workflow templates, i18n</span></li>
+              <li><span class="acc">E-10</span><code>featureFlags</code><span>Server feature flags, negotiated on connect</span></li>
+              <li><span class="acc">E-11</span><code>monitor</code><span>System monitor events (Crystools)</span></li>
+              <li><span class="acc">E-12</span><code>terminal</code><span>Server logs and log subscription</span></li>
+              <li><span class="acc">E-13</span><code>user</code><span>User config and settings</span></li>
+              <li><span class="acc">E-14</span><code>manager</code><span>ComfyUI-Manager custom node management</span></li>
+            </ol>
+          </div>
+          <div>
+            <h3 class="register__head">Guides</h3>
+            <ol class="register__list register__list--guides" data-guides>
+              <li><span class="acc">G-01</span><a href="docs/getting-started.html">Getting started</a></li>
+              <li><span class="acc">G-02</span><a href="docs/workflow-guide.html">Workflow guide</a></li>
+              <li><span class="acc">G-03</span><a href="docs/agent-workflow-guide.html">AI agent guide (MCP)</a></li>
+              <li><span class="acc">G-04</span><a href="docs/workflow-pool.html">WorkflowPool</a></li>
+              <li><span class="acc">G-05</span><a href="docs/hash-routing-guide.html">Hash-based routing</a></li>
+              <li><span class="acc">G-08</span><a href="docs/execution-timeout.html">Execution timeouts</a></li>
+              <li><span class="acc">G-09</span><a href="docs/profiling.html">Profiling</a></li>
+              <li><span class="acc">G-11</span><a href="docs/logging.html">Event-based logging</a></li>
+              <li><span class="acc">G-12</span><a href="docs/troubleshooting.html">Troubleshooting</a></li>
+              <li><span class="acc">G-14</span><a href="docs/migration-guide.html">Migration guide</a></li>
+            </ol>
+            <p class="register__more"><a href="docs/">The full register of guides</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="colophon">
+    <div class="colophon__grid">
+      <p class="colophon__mark">comfyui-node</p>
+      <p class="colophon__note">Every image and material texture on this page was rendered by <b>comfyui-node 1.12.0</b> on ComfyUI 0.44.0, on an NVIDIA RTX PRO 6000 Blackwell, using the <code>krea2_turbo</code> and <code>z_image_turbo</code> recipes. The hero and variant pair through the SDK, the series and the revision through the MCP tools. The scripts that made them are <a href="https://github.com/igorls/comfyui-node/blob/main/scripts/site/render-specimens.ts">scripts/site/render-specimens.ts</a> and <a href="https://github.com/igorls/comfyui-node/blob/main/scripts/site/render-material-assets.ts">scripts/site/render-material-assets.ts</a>.</p>
+      <ul class="colophon__links">
+        <li><a href="https://www.npmjs.com/package/comfyui-node">npm</a></li>
+        <li><a href="https://github.com/igorls/comfyui-node">GitHub</a></li>
+        <li><a href="docs/changelog.html">Changelog</a></li>
+        <li><a href="https://github.com/Comfy-Org/ComfyUI">ComfyUI</a></li>
+        <li><a href="https://github.com/igorls/comfyui-node/blob/main/LICENSE">MIT license</a></li>
+      </ul>
+    </div>
+  </footer>
+</body>
+</html>

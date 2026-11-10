@@ -1,0 +1,221 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-10T09:26:30.000Z",
+  "title": "Design System: comfyui-node",
+  "extensions": {
+    "colorMeta": {
+      "prussian": {
+        "role": "primary",
+        "displayName": "Exposed Prussian Blue",
+        "canonical": "#14306b",
+        "tonalRamp": ["#06112b", "#0b1d45", "#14306b", "#1d4189", "#365ea8", "#6589c4", "#a9bcd6", "#dfeaf3"]
+      },
+      "prussian-hi": {
+        "role": "primary",
+        "displayName": "High Prussian Cobalt",
+        "canonical": "#1d4189",
+        "tonalRamp": ["#071433", "#0f2454", "#183675", "#1d4189", "#3c62ad", "#6d8ec9", "#adc1e3", "#e3ecf7"]
+      },
+      "deep": {
+        "role": "neutral",
+        "displayName": "Deep Prussian Shadow",
+        "canonical": "#0b1d45",
+        "tonalRamp": ["#040b1e", "#071433", "#0b1d45", "#14306b", "#294885", "#5672a6", "#95a9cc", "#dce5f2"]
+      },
+      "deepest": {
+        "role": "neutral",
+        "displayName": "Deepest Prussian Night",
+        "canonical": "#071433",
+        "tonalRamp": ["#020818", "#050e26", "#071433", "#0f2352", "#223b73", "#4c6699", "#8da0c4", "#d6e0f0"]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Washed Cyan-White Ink",
+        "canonical": "#dfeaf3",
+        "tonalRamp": ["#11223b", "#253b5c", "#425c82", "#6882a8", "#92aac8", "#b9cce2", "#dfeaf3", "#f4f8fc"]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Secondary Prussian Ink",
+        "canonical": "#a9bcd6",
+        "tonalRamp": ["#0e1f3b", "#1e355c", "#35517d", "#55719e", "#7d97bf", "#a9bcd6", "#cdd9ea", "#eef3f9"]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Archival Label Paper",
+        "canonical": "#f3f5f2",
+        "tonalRamp": ["#1d2420", "#37403b", "#57615c", "#7c8681", "#a5aea9", "#cfd5d1", "#e6ebe9", "#f3f5f2"]
+      },
+      "paper-ink": {
+        "role": "neutral",
+        "displayName": "Deep Prussian Paper Ink",
+        "canonical": "#0b1d45",
+        "tonalRamp": ["#040b1e", "#0b1d45", "#1c3263", "#3b4f78", "#5d6f92", "#8796b3", "#b8c2d4", "#e6eaf2"]
+      },
+      "rubric": {
+        "role": "primary",
+        "displayName": "Sensitizer Rubric",
+        "canonical": "#c8d43c",
+        "tonalRamp": ["#232605", "#3f450a", "#5c6410", "#848f1c", "#aab62b", "#c8d43c", "#dce66e", "#f1f5be"]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display (Bodoni Moda)",
+        "purpose": "Hero headline and Plate I–VI section titles."
+      },
+      "headline": {
+        "displayName": "Headline (Bodoni Moda)",
+        "purpose": "Documentation guide titles and architectural comparison headers."
+      },
+      "title": {
+        "displayName": "Title (Bodoni Moda)",
+        "purpose": "Specimen label titles and guide H2 headings."
+      },
+      "body": {
+        "displayName": "Body (Hanken Grotesk)",
+        "purpose": "Plate ledes, tool descriptions, tables, and long-form documentation."
+      },
+      "label": {
+        "displayName": "Label / Code (JetBrains Mono)",
+        "purpose": "Accession numbers, seeds, structure hashes, timings, CLI flags, and code blocks."
+      }
+    },
+    "shadows": [
+      {
+        "name": "mounted-specimen-print",
+        "value": "0 30px 60px -20px rgba(2, 8, 24, 0.75), 0 2px 6px rgba(2, 8, 24, 0.4)",
+        "purpose": "Lifts mounted specimen prints (.plate-print) off the hand-brushed Prussian cyanotype plate."
+      },
+      {
+        "name": "pinned-paper-label",
+        "value": "0 18px 36px -12px rgba(2, 8, 24, 0.6), 0 1px 2px rgba(2, 8, 24, 0.3)",
+        "purpose": "Cast by cool-paper specimen accession labels (.label) and interactive specimen tiles (.specimen)."
+      },
+      {
+        "name": "register-folio-sheet",
+        "value": "0 40px 80px -30px rgba(0, 4, 16, 0.9), 0 1px 3px rgba(0, 4, 16, 0.4)",
+        "purpose": "Deep archival drop shadow under the Plate VI API and guides register sheet (.register)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-develop",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Chemical development wipe on specimens (0.9s–1.1s) and crisp state transitions on interactive controls (0.18s–0.25s)."
+      }
+    ],
+    "breakpoints": [
+      { "name": "desktop-narrow", "value": "1180px" },
+      { "name": "tablet", "value": "960px" },
+      { "name": "docs-mobile", "value": "820px" },
+      { "name": "mobile", "value": "560px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Rubric CTA Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary copy-install CTA in the top plate navigation bar.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">npm i comfyui-node</button>",
+      "css": ".ds-btn-primary { border: 0; border-radius: 0; cursor: pointer; background: #c8d43c; color: #071433; font: 600 0.9375rem/1 \"JetBrains Mono\", ui-monospace, monospace; padding: 11px 16px; transition: background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-primary:hover { background: #d9e45a; } .ds-btn-primary:focus-visible { outline: 2px solid #c8d43c; outline-offset: 3px; }"
+    },
+    {
+      "name": "Paper Text Copy Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Outlined action button on paper specimen labels that inverts to Prussian ink and sensitizer rubric on hover.",
+      "html": "<button class=\"ds-btn-paper\" type=\"button\">Copy command</button>",
+      "css": ".ds-btn-paper { border: 1px solid #0b1d45; border-radius: 0; background: #f3f5f2; color: #0b1d45; font: 600 0.8125rem/1 \"Hanken Grotesk\", system-ui, sans-serif; padding: 8px 12px; cursor: pointer; transition: background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-paper:hover { background: #0b1d45; color: #c8d43c; } .ds-btn-paper:focus-visible { outline: 2px solid #14306b; outline-offset: 3px; }"
+    },
+    {
+      "name": "Install Command Door",
+      "kind": "input",
+      "refersTo": "button-ghost",
+      "description": "Two-column command bar pairing an uppercase rubric audience label with a copyable CLI command.",
+      "html": "<div class=\"ds-door\"><p class=\"ds-door__name\">For your agent</p><div class=\"ds-door__line\"><code>npx -y comfyui-node</code><button class=\"ds-door__copy\" type=\"button\" aria-label=\"Copy command\"><svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><rect x=\"6.5\" y=\"6.5\" width=\"10\" height=\"10\" rx=\"0.5\"/><path d=\"M13.5 6.5V3.5h-10v10h3\"/></svg></button></div></div>",
+      "css": ".ds-door { display: grid; grid-template-columns: 8.6em minmax(0, 1fr); align-items: center; gap: 12px; border: 1px solid rgba(223, 234, 243, 0.42); padding: 9px 10px 9px 16px; background: #0b1d45; color: #dfeaf3; font-family: \"Hanken Grotesk\", system-ui, sans-serif; transition: border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1); } .ds-door:hover { border-color: #c8d43c; } .ds-door__name { margin: 0; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #c8d43c; } .ds-door__line { display: flex; align-items: center; gap: 10px; } .ds-door__line code { flex: 1; font: 400 0.875rem/1 \"JetBrains Mono\", ui-monospace, monospace; color: #fff; } .ds-door__copy { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid rgba(223, 234, 243, 0.42); background: transparent; color: #dfeaf3; cursor: pointer; } .ds-door__copy svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.4; } .ds-door__copy:hover { background: #c8d43c; color: #071433; border-color: #c8d43c; }"
+    },
+    {
+      "name": "Parameter Selector Chips",
+      "kind": "chip",
+      "refersTo": "chip-default",
+      "description": "Tabular-numeral radio chips on specimen labels for switching live seeds and samplers.",
+      "html": "<div class=\"ds-chips\" role=\"radiogroup\" aria-label=\"Seed\"><span class=\"ds-chip\">1843</span><span class=\"ds-chip ds-chip--active\">20251</span><span class=\"ds-chip\">77115</span></div>",
+      "css": ".ds-chips { display: inline-flex; gap: 6px; background: #f3f5f2; padding: 8px; } .ds-chip { display: inline-block; padding: 5px 10px; border: 1px solid #0b1d45; font: 500 0.75rem/1 \"JetBrains Mono\", ui-monospace, monospace; font-variant-numeric: tabular-nums; color: #0b1d45; cursor: pointer; transition: background-color 0.18s cubic-bezier(0.16, 1, 0.3, 1), color 0.18s cubic-bezier(0.16, 1, 0.3, 1); } .ds-chip:hover { background: #e6ebe9; } .ds-chip--active { background: #0b1d45; color: #c8d43c; }"
+    },
+    {
+      "name": "Archival Specimen Label Card",
+      "kind": "card",
+      "refersTo": "card-label",
+      "description": "Cool-paper herbarium accession label carrying the specimen title, executable code, and bottom-ruled accession stamp.",
+      "html": "<article class=\"ds-label\"><h3 class=\"ds-label__title\"><em>Rhodophyta</em>, seed 20251</h3><pre class=\"ds-label__code\"><code>const job = await api.run(wf);</code></pre><p class=\"ds-label__meta\"><span><b>Acc. 0001</b> · krea2_turbo</span><span>8 steps · <b>2.8 s</b></span></p></article>",
+      "css": ".ds-label { background: #f3f5f2; color: #0b1d45; padding: 16px 18px 14px; box-shadow: 0 18px 36px -12px rgba(2, 8, 24, 0.6), 0 1px 2px rgba(2, 8, 24, 0.3); max-width: 420px; } .ds-label__title { margin: 0 0 10px; font: 500 1.375rem/1.15 \"Bodoni Moda\", \"Didot\", serif; letter-spacing: -0.01em; color: #0b1d45; } .ds-label__code { margin: 0; font: 400 0.75rem/1.55 \"JetBrains Mono\", ui-monospace, monospace; color: #0b1d45; } .ds-label__meta { display: flex; justify-content: space-between; gap: 16px; margin: 10px 0 0; padding-top: 8px; border-top: 1px solid #0b1d45; font: 400 0.6875rem/1.4 \"JetBrains Mono\", ui-monospace, monospace; color: #3b4f78; font-variant-numeric: tabular-nums; } .ds-label__meta b { color: #0b1d45; font-weight: 600; }"
+    },
+    {
+      "name": "Plate Header Navigation",
+      "kind": "nav",
+      "refersTo": "button-primary",
+      "description": "Top horizontal navigation bar on Prussian-blue plates with italic Didone wordmark and rubric install CTA.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Primary\"><a class=\"ds-nav__mark\" href=\"#\">comfyui-node</a><div class=\"ds-nav__links\"><a href=\"#\">Guides</a><a href=\"#\">API</a><a href=\"#\">MCP tools</a></div><button class=\"ds-nav__cta\" type=\"button\">npm i comfyui-node</button></nav>",
+      "css": ".ds-nav { display: flex; align-items: center; gap: 28px; padding: 14px 20px; background: #14306b; color: #dfeaf3; border-bottom: 1px solid rgba(223, 234, 243, 0.32); font-family: \"Hanken Grotesk\", system-ui, sans-serif; } .ds-nav__mark { margin-right: auto; font: italic 500 1.5rem/1 \"Bodoni Moda\", \"Didot\", serif; color: #fff; text-decoration: none; } .ds-nav__links { display: flex; gap: 24px; font-size: 0.9375rem; } .ds-nav__links a { color: #dfeaf3; text-decoration: none; } .ds-nav__links a:hover { color: #c8d43c; } .ds-nav__cta { border: 0; background: #c8d43c; color: #071433; font: 600 0.875rem/1 \"JetBrains Mono\", ui-monospace, monospace; padding: 10px 14px; cursor: pointer; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Cyanotype Specimen Plates",
+    "overview": "comfyui-node is a typed TypeScript SDK and MCP server that grows real imagery on self-hosted ComfyUI hardware from deterministic code. Its visual system treats the website as an archival folio of 19th-century cyanotype specimen plates (after Anna Atkins's 1843 Photographs of British Algae: Cyanotype Impressions) paired with modern natural-history herbarium accession labels and Swiss tabular registers (after Josef Müller-Brockmann). Every specimen on the surface is a real image rendered by comfyui-node itself on a live ComfyUI server, mounted onto hand-brushed Prussian-blue rag paper with woven linen hinge tape and accompanied by a cool paper accession label that prints the exact code, seed, sampler, steps, structure hash, and GPU timing that produced it.\n\nPersuasion surfaces (site/index.html) inhabit the dark Prussian-blue cyanotype plate ground (#14306b to #0b1d45), where specimens develop from monochrome Prussian-blue contact prints (#cyanotype SVG duotone filter) into full-colour renders as developer rises up the print. Long-form reading surfaces (_site/docs/*.html) invert onto cool archival label paper (#f3f5f2) with a Prussian-blue header band, a sticky accession-numbered register sidebar (G-01–G-16, R-01), and dark Prussian cyanotype code slips.\n\nThe system rejects generic AI-saas tropes: no purple/magenta/cyan neon gradients, no node-spaghetti canvas diagrams, no glassmorphic cards, no rounded pill badges, no stock or externally generated placeholder art, and no uppercase eyebrow kickers stacked above headings.",
+    "keyCharacteristics": [
+      "Hand-Brushed Cyanotype Plate Ground: Persuasion plates sit on a real ComfyUI-rendered Prussian-blue cyanotype rag paper texture (site/specimens/cyanotype-plate-ground.webp) with visible horizontal hake-brush strokes and feathered cobalt margins.",
+      "Archival Herbarium Labels (Acc. 0001–Acc. 0006): Crisp, square-cornered cool-paper slips (#f3f5f2) rotated a fraction of a degree (-0.6deg to 0.6deg) that overlap or anchor beside their mounted specimen and carry the accession stamp in their bottom ruled metadata footer.",
+      "Monochrome-to-Colour Chemical Development: Uninspected secondary specimens rest in Prussian-blue cyanotype duotone (filter: url(#cyanotype)) and develop into full colour via a vertical clip-path wipe (0.9s–1.1s cubic-bezier(0.16, 1, 0.3, 1)) on hover, focus, tap, or step scrub.",
+      "Single-Pixel Hairline Discipline: Every table rule, frame border, chip box, and section divider is drawn at one device pixel (1px, stepping down to 0.5px on @media (min-resolution: 2dppx)).",
+      "Zero-Eyebrow Accession Stamp: Accession numbers (Acc. 0001, Acc. G-03) live inside bottom metadata bars, table columns, or header bands — never as an uppercase mono kicker above a heading."
+    ],
+    "rules": [
+      {
+        "name": "The Three-Values-Plus-One-Rubric Rule",
+        "body": "Every dark plate uses only Prussian shadow (#071433–#14306b), mid-tone Prussian blue (#a9bcd6), and cyan-white (#dfeaf3 / #ffffff), plus the #c8d43c sensitizer rubric. Never introduce secondary rainbow accents or neutral grays (#888, #ccc) on a plate.",
+        "section": "colors"
+      },
+      {
+        "name": "The Sensitizer Scarcity Rule",
+        "body": "#c8d43c (--rubric) marks only what is actionable right now or currently selected (is-now, :focus-visible, primary copy CTA, active step thumb). Never use it for decorative backgrounds or static badges.",
+        "section": "colors"
+      },
+      {
+        "name": "The Binomial Italic Rule",
+        "body": "Scientific specimen names, plate legends (Plate I–Plate V), and single key verbs in display titles use true italic Bodoni Moda (font-style: italic), never obliqued sans-serif.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Seed Rule",
+        "body": "Every seed number, step counter (8 / 8), timing (2.8 s), structure hash (0247…1aba), and accession code (Acc. 0001, G-01) sets font-variant-numeric: tabular-nums so columns and live readouts never jitter when values change.",
+        "section": "typography"
+      },
+      {
+        "name": "The No-Kicker Rule",
+        "body": "Never stack an uppercase monospace eyebrow or accession label above an h1, h2, or h3. Accession codes belong in the bottom .label__meta bar of a specimen card, in a table column, or in the page colophon.",
+        "section": "typography"
+      },
+      {
+        "name": "The Paper-on-Plate Depth Rule",
+        "body": "Only physical paper artifacts (.plate-print, .specimen, .label, .register, .develop__readout, .tape) cast shadows. Controls drawn directly on the plate or printed on paper (.door, .chips span, .copy, .hosts__table) are completely flat and defined by 1px/0.5px hairlines.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do render every specimen image and material texture through comfyui-node on a real ComfyUI instance, record its parameters in site/specimens/specimens.json, and embed provenance into every shipping .webp via scripts/site/embed-provenance.ts.",
+      "Do place accession numbers (Acc. 0001, Acc. G-03) in the bottom .label__meta bar of specimen cards, in register table columns, or in the page colophon.",
+      "Do keep all corners at 0px radius and all borders/dividers at var(--hair) (1px standard, 0.5px at 2dppx).",
+      "Do tint secondary text on Prussian plates along the Prussian blue axis (#a9bcd6, #7f97bd) and secondary text on paper along the indigo axis (#3b4f78, #5d6f92).",
+      "Do respect @media (prefers-reduced-motion: reduce) by collapsing transitions and skipping automatic step-scrubbing playback."
+    ],
+    "donts": [
+      "Don't place an uppercase monospace kicker, eyebrow, or accession line above an h1, h2, h3, or .label__title.",
+      "Don't use infinite looping CSS animations (such as pulsing status dots or floating cards); motion must be tied to a finite sampling/development state change or direct user interaction.",
+      "Don't substitute CSS gradients or procedural SVG noise for the real ComfyUI-rendered cyanotype plate ground (cyanotype-plate-ground.webp) or archival linen hinge tape (linen-tape.webp).",
+      "Don't use rounded corners (border-radius > 0), glassmorphic backdrop-filter: blur(), or unstyled browser default disc bullets (ul li::marker must use —  or rubric squares)."
+    ]
+  }
+}

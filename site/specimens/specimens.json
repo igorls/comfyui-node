@@ -1,0 +1,205 @@
+{
+  "generatedAt": "2026-11-10T08:15:19.030Z",
+  "comfyui": "0.44.0",
+  "library": "comfyui-node 1.12.0",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell",
+  "hero": {
+    "prompt": "Herbarium specimen of red and violet seaweed, delicate branching algae fronds pressed flat on black archival paper, natural history museum photograph, soft raking light, extremely fine detail",
+    "recipe": "krea2_turbo",
+    "specimens": [
+      {
+        "id": "hero-1843-euler",
+        "seed": 1843,
+        "sampler": "euler",
+        "steps": 8,
+        "scheduler": "beta57",
+        "width": 832,
+        "height": 1024,
+        "elapsedMs": 16521,
+        "previewFrames": 8,
+        "image": "hero-1843-euler.webp",
+        "frames": [
+          "hero-1843-euler-step2.webp",
+          "hero-1843-euler-step4.webp",
+          "hero-1843-euler-step6.webp"
+        ]
+      },
+      {
+        "id": "hero-1843-exp_heun_2_x0",
+        "seed": 1843,
+        "sampler": "exp_heun_2_x0",
+        "steps": 8,
+        "scheduler": "beta57",
+        "width": 832,
+        "height": 1024,
+        "elapsedMs": 5277,
+        "previewFrames": 8,
+        "image": "hero-1843-exp_heun_2_x0.webp",
+        "frames": [
+          "hero-1843-exp_heun_2_x0-step2.webp",
+          "hero-1843-exp_heun_2_x0-step4.webp",
+          "hero-1843-exp_heun_2_x0-step6.webp"
+        ]
+      },
+      {
+        "id": "hero-20251-euler",
+        "seed": 20251,
+        "sampler": "euler",
+        "steps": 8,
+        "scheduler": "beta57",
+        "width": 832,
+        "height": 1024,
+        "elapsedMs": 2842,
+        "previewFrames": 8,
+        "image": "hero-20251-euler.webp",
+        "frames": [
+          "hero-20251-euler-step2.webp",
+          "hero-20251-euler-step4.webp",
+          "hero-20251-euler-step6.webp"
+        ]
+      },
+      {
+        "id": "hero-20251-exp_heun_2_x0",
+        "seed": 20251,
+        "sampler": "exp_heun_2_x0",
+        "steps": 8,
+        "scheduler": "beta57",
+        "width": 832,
+        "height": 1024,
+        "elapsedMs": 5222,
+        "previewFrames": 8,
+        "image": "hero-20251-exp_heun_2_x0.webp",
+        "frames": [
+          "hero-20251-exp_heun_2_x0-step2.webp",
+          "hero-20251-exp_heun_2_x0-step4.webp",
+          "hero-20251-exp_heun_2_x0-step6.webp"
+        ]
+      },
+      {
+        "id": "hero-77115-euler",
+        "seed": 77115,
+        "sampler": "euler",
+        "steps": 8,
+        "scheduler": "beta57",
+        "width": 832,
+        "height": 1024,
+        "elapsedMs": 2878,
+        "previewFrames": 8,
+        "image": "hero-77115-euler.webp",
+        "frames": [
+          "hero-77115-euler-step2.webp",
+          "hero-77115-euler-step4.webp",
+          "hero-77115-euler-step6.webp"
+        ]
+      },
+      {
+        "id": "hero-77115-exp_heun_2_x0",
+        "seed": 77115,
+        "sampler": "exp_heun_2_x0",
+        "steps": 8,
+        "scheduler": "beta57",
+        "width": 832,
+        "height": 1024,
+        "elapsedMs": 5657,
+        "previewFrames": 8,
+        "image": "hero-77115-exp_heun_2_x0.webp",
+        "frames": [
+          "hero-77115-exp_heun_2_x0-step2.webp",
+          "hero-77115-exp_heun_2_x0-step4.webp",
+          "hero-77115-exp_heun_2_x0-step6.webp"
+        ]
+      }
+    ]
+  },
+  "series": {
+    "prompt": "A metallic jewel beetle specimen pinned on black velvet, entomology collection photograph, iridescent emerald and copper shell, macro lens, crisp detail",
+    "recipe": "krea2_turbo",
+    "tool": "comfy_generate",
+    "count": 4,
+    "seedPolicy": "sequential",
+    "runId": "run_1794298564179_6cecbcf3",
+    "elapsedMs": 9398,
+    "specimens": [
+      {
+        "seed": 5100,
+        "image": "series-5100.webp"
+      },
+      {
+        "seed": 5101,
+        "image": "series-5101.webp"
+      },
+      {
+        "seed": 5102,
+        "image": "series-5102.webp"
+      },
+      {
+        "seed": 5103,
+        "image": "series-5103.webp"
+      }
+    ]
+  },
+  "revision": {
+    "tool": "comfy_revise",
+    "parentPrompt": "A nautilus shell cut in half showing its pearly spiral chambers, lying on black slate, museum photograph, warm tungsten light",
+    "childPrompt": "A nautilus shell cut in half showing its pearly spiral chambers, lying on black slate, museum photograph, cold blue moonlight, deep shadows",
+    "seedPolicy": "keep",
+    "note": "Same shell, same seed: swap warm tungsten for cold moonlight",
+    "lineageVerified": true,
+    "parent": {
+      "runId": "run_1794298573583_9187fb80",
+      "seed": 2718,
+      "image": "revise-parent.webp"
+    },
+    "child": {
+      "runId": "run_1794298576592_e52bd39b",
+      "seed": 2718,
+      "image": "revise-child.webp"
+    }
+  },
+  "materials": [
+    {
+      "id": "cyanotype-plate-ground",
+      "recipe": "krea2_turbo",
+      "seed": 18430,
+      "width": 1280,
+      "height": 896,
+      "prompt": "Anna Atkins 1843 cyanotype plate ground texture, deep Prussian blue ferric ferrocyanide sensitizer hand-brushed onto heavy cotton rag paper, broad horizontal hake brush strokes, ragged uneven dark cobalt brush margins at the sheet edges, subtle natural cotton paper tooth and fine fibre grain, empty dark Prussian blue center, flat museum reproduction lighting, no text, no plants, no objects",
+      "image": "cyanotype-plate-ground.webp"
+    },
+    {
+      "id": "linen-tape",
+      "recipe": "krea2_turbo",
+      "seed": 18431,
+      "width": 280,
+      "height": 72,
+      "prompt": "Single horizontal strip of vintage off-white archival gummed linen bookbinding hinge tape isolated in the center of a pure pitch black background, macro photograph, visible woven natural cotton-linen fabric thread texture, frayed cut vertical ends, flat raking museum light",
+      "image": "linen-tape.webp"
+    }
+  ],
+  "variants": {
+    "prompt": "Pressed maidenhair fern frond specimen (Adiantum capillus-veneris) mounted flat on black archival herbarium paper, delicate fan-shaped pinnae and fine black stems, natural history museum photograph, soft raking light, extreme macro detail",
+    "seed": 4210,
+    "specimens": [
+      {
+        "id": "variant-krea2",
+        "recipe": "krea2_turbo",
+        "label": "krea2_turbo · nvfp4",
+        "host": "blackwell:8188",
+        "seed": 4210,
+        "structureHash": "0247299d7510f27d7ccab98532063bc732f6a90113a9ee086aff4479ce3b1aba",
+        "elapsedMs": 3072,
+        "image": "variant-krea2.webp"
+      },
+      {
+        "id": "variant-zimage",
+        "recipe": "z_image_turbo",
+        "label": "z_image_turbo · nvfp4",
+        "host": "ampere:8188",
+        "seed": 4210,
+        "structureHash": "4f65ed12b366ec174b78a7b30d841cb6666343f83d341d5cfaa5c3de16e6a8f1",
+        "elapsedMs": 10583,
+        "image": "variant-zimage.webp"
+      }
+    ]
+  }
+}
