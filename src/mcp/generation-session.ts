@@ -2,6 +2,7 @@ import crypto from "crypto";
 import fs from "fs/promises";
 import path from "path";
 import { ComfyApi } from "../client.js";
+import { extractComboOptions } from "../features/node.js";
 import { Workflow } from "../workflow.js";
 import {
   CandidateArtifact,
@@ -48,6 +49,11 @@ function detectMediaType(filename: string, mimeType?: string): MediaType {
   return "file";
 }
 
+export interface McpSessionOptions {
+  /** Maximum number of terminal RunRecords retained in memory (default 200; 0 retains all). */
+  maxRetainedRuns?: number;
+}
+
 export class McpGenerationSession {
   private client: ComfyApi;
   private catalog: WorkflowCatalog;
@@ -56,11 +62,40 @@ export class McpGenerationSession {
   private promptToRunId: Map<string, string> = new Map();
   private cachedNodeDefs: Record<string, any> | null = null;
   private cachedNodeDefsTime = 0;
+  private maxRetainedRuns: number;
 
-  constructor(client: ComfyApi, catalog: WorkflowCatalog, recipeCatalog?: RecipeCatalog) {
+  constructor(
+    client: ComfyApi,
+    catalog: WorkflowCatalog,
+    recipeCatalog?: RecipeCatalog,
+    options?: McpSessionOptions
+  ) {
     this.client = client;
     this.catalog = catalog;
     this.recipeCatalog = recipeCatalog || new RecipeCatalog();
+    this.maxRetainedRuns = options?.maxRetainedRuns ?? 200;
+  }
+
+  private evictOldTerminalRuns(): void {
+    if (this.maxRetainedRuns <= 0) return;
+    const terminalIds: string[] = [];
+    for (const [id, rec] of this.runs.entries()) {
+      if (rec.status === "completed" || rec.status === "failed" || rec.status === "cancelled") {
+        terminalIds.push(id);
+      }
+    }
+    const excess = terminalIds.length - this.maxRetainedRuns;
+    for (let i = 0; i < excess; i++) {
+      const evictId = terminalIds[i];
+      if (!evictId) continue;
+      const evicted = this.runs.get(evictId);
+      if (evicted) {
+        for (const pid of evicted.promptIds) {
+          this.promptToRunId.delete(pid);
+        }
+      }
+      this.runs.delete(evictId);
+    }
   }
 
   getClient(): ComfyApi {
@@ -144,39 +179,30 @@ export class McpGenerationSession {
     let clips: string[] = [];
     let vaes: string[] = [];
 
-    try {
-      if (this.client?.ext?.node) {
-        [unets, checkpoints, clips, vaes] = await Promise.all([
-          this.client.ext.node.getUnets().catch(() => []),
-          this.client.ext.node.getCheckpoints().catch(() => []),
-          this.client.ext.node.getClips().catch(() => []),
-          this.client.ext.node.getVaes().catch(() => [])
-        ]);
+    const hasFreshNodeDefs = this.cachedNodeDefs && Date.now() - this.cachedNodeDefsTime < 60000;
+    if (!hasFreshNodeDefs) {
+      try {
+        if (this.client?.ext?.node) {
+          [unets, checkpoints, clips, vaes] = await Promise.all([
+            this.client.ext.node.getUnets().catch(() => []),
+            this.client.ext.node.getCheckpoints().catch(() => []),
+            this.client.ext.node.getClips().catch(() => []),
+            this.client.ext.node.getVaes().catch(() => [])
+          ]);
+        }
+      } catch {
+        // Fallback below
       }
-    } catch {
-      // Fallback below
     }
 
     const nodeDefs = this.cachedNodeDefs;
     if (nodeDefs) {
-      if (nodeDefs.UNETLoader?.input?.required?.unet_name?.[0]) {
-        unets.push(...(nodeDefs.UNETLoader.input.required.unet_name[0] as string[]));
-      }
-      if (nodeDefs.NunchakuZImageDiTLoader?.input?.required?.model_name?.[0]) {
-        unets.push(...(nodeDefs.NunchakuZImageDiTLoader.input.required.model_name[0] as string[]));
-      }
-      if (nodeDefs.CheckpointLoaderSimple?.input?.required?.ckpt_name?.[0]) {
-        checkpoints.push(...(nodeDefs.CheckpointLoaderSimple.input.required.ckpt_name[0] as string[]));
-      }
-      if (nodeDefs.CLIPLoader?.input?.required?.clip_name?.[0]) {
-        clips.push(...(nodeDefs.CLIPLoader.input.required.clip_name[0] as string[]));
-      }
-      if (nodeDefs.DualCLIPLoader?.input?.required?.clip_name1?.[0]) {
-        clips.push(...(nodeDefs.DualCLIPLoader.input.required.clip_name1[0] as string[]));
-      }
-      if (nodeDefs.VAELoader?.input?.required?.vae_name?.[0]) {
-        vaes.push(...(nodeDefs.VAELoader.input.required.vae_name[0] as string[]));
-      }
+      unets.push(...extractComboOptions(nodeDefs.UNETLoader?.input?.required?.unet_name));
+      unets.push(...extractComboOptions(nodeDefs.NunchakuZImageDiTLoader?.input?.required?.model_name));
+      checkpoints.push(...extractComboOptions(nodeDefs.CheckpointLoaderSimple?.input?.required?.ckpt_name));
+      clips.push(...extractComboOptions(nodeDefs.CLIPLoader?.input?.required?.clip_name));
+      clips.push(...extractComboOptions(nodeDefs.DualCLIPLoader?.input?.required?.clip_name1));
+      vaes.push(...extractComboOptions(nodeDefs.VAELoader?.input?.required?.vae_name));
     }
 
     return {
@@ -197,37 +223,24 @@ export class McpGenerationSession {
     const includeModels = input?.includeModels ?? true;
     const includeStats = input?.includeStats ?? true;
 
-    let systemStats: any = null;
-    let queueStatus: any = null;
-    let checkpoints: string[] = [];
+    const [systemStats, queueStatus] = await Promise.all([
+      includeStats ? this.client.ext.system.getSystemStats().catch(() => null) : Promise.resolve(null),
+      this.client.getQueue().catch(() => null)
+    ]);
+
+    let availableModels: AvailableModels = { unets: [], checkpoints: [], clips: [], vaes: [] };
     let loras: string[] = [];
-    let samplers: any = null;
+    let samplers: { sampler?: string[]; scheduler?: string[] } | null = null;
 
-    try {
-      if (includeStats) {
-        systemStats = await this.client.ext.system.getSystemStats().catch(() => null);
-      }
-    } catch {
-      // Non-fatal
+    if (includeModels) {
+      [availableModels, loras, samplers] = await Promise.all([
+        this.getAvailableModels().catch(() => ({ unets: [], checkpoints: [], clips: [], vaes: [] })),
+        this.client.ext?.node?.getLoras().catch(() => []) ?? Promise.resolve([]),
+        this.client.ext?.node?.getSamplerInfo().catch(() => null) ?? Promise.resolve(null)
+      ]);
     }
 
-    try {
-      queueStatus = await this.client.getQueue().catch(() => null);
-    } catch {
-      // Non-fatal
-    }
-
-    try {
-      if (includeModels) {
-        checkpoints = await this.client.ext.node.getCheckpoints().catch(() => []);
-        loras = await this.client.ext.node.getLoras().catch(() => []);
-        samplers = await this.client.ext.node.getSamplerInfo().catch(() => null);
-      }
-    } catch {
-      // Non-fatal
-    }
-
-    const availableModels = await this.getAvailableModels();
+    const checkpoints = availableModels.checkpoints;
     const recipeList = this.recipeCatalog.list(availableModels, { installedOnly: true });
     const workflows = await this.catalog.scan().catch(() => []);
 
@@ -237,7 +250,7 @@ export class McpGenerationSession {
       reachable: systemStats !== null || queueStatus !== null,
       connected: this.client.connectionState === "connected",
       connectionState: this.client.connectionState,
-      comfyUrl: (this.client as any).url || "http://127.0.0.1:8188",
+      comfyUrl: this.client.apiHost || (this.client as any).url || "http://127.0.0.1:8188",
       activeJobs: queueStatus?.queue_running?.length || 0,
       pendingJobs: queueStatus?.queue_pending?.length || 0,
       system: systemStats?.system || null,
@@ -445,7 +458,7 @@ export class McpGenerationSession {
       const inputTypes: string[] = [];
       for (const [k, v] of Object.entries(def.input?.required || {})) {
         const spec = v as any[];
-        const typeName = Array.isArray(spec[0]) ? "ENUM" : String(spec[0]);
+        const typeName = Array.isArray(spec[0]) || spec[0] === "COMBO" ? "ENUM" : String(spec[0]);
         inputTypes.push(`${k}: ${typeName}`);
       }
 
@@ -733,24 +746,41 @@ export class McpGenerationSession {
       jobPromises.push(runPromise);
     }
 
-    if (input.wait !== false) {
-      const timeoutMs = input.timeoutMs || 120000;
-      const timeoutPromise = new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error(`Generation timed out after ${timeoutMs}ms`)), timeoutMs)
-      );
-
-      try {
-        await Promise.race([Promise.all(jobPromises), timeoutPromise]);
-        runRecord.status = "completed";
-        runRecord.completedAt = Date.now();
-      } catch (err: any) {
-        const curStatus = runRecord.status as string;
-        if (curStatus !== "completed") {
-          runRecord.status = "failed";
-          runRecord.error = err.message || String(err);
+      const allDone = Promise.all(jobPromises).then(() => {
+        if ((runRecord.status as string) !== "cancelled" && (runRecord.status as string) !== "failed") {
+          runRecord.status = "completed";
+          runRecord.completedAt = Date.now();
         }
+        this.evictOldTerminalRuns();
+      });
+
+      if (input.wait !== false) {
+        const timeoutMs = input.timeoutMs || 120000;
+        let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
+        const timeoutPromise = new Promise<never>((_, reject) => {
+          timeoutHandle = setTimeout(() => reject(new Error(`Generation timed out after ${timeoutMs}ms`)), timeoutMs);
+          timeoutHandle.unref?.();
+        });
+
+        try {
+          await Promise.race([allDone, timeoutPromise]);
+        } catch (err: any) {
+          const curStatus = runRecord.status as string;
+          if (curStatus !== "completed" && curStatus !== "cancelled") {
+            runRecord.status = "failed";
+            runRecord.error = err.message || String(err);
+          }
+          this.evictOldTerminalRuns();
+        } finally {
+          if (timeoutHandle !== undefined) {
+            clearTimeout(timeoutHandle);
+          }
+        }
+      } else {
+        allDone.catch(() => {
+          this.evictOldTerminalRuns();
+        });
       }
-    }
 
     return runRecord;
   }
@@ -770,13 +800,15 @@ export class McpGenerationSession {
       const valObj: any = val;
       if (!valObj || typeof valObj !== "object") continue;
 
-      // Extract from standard ComfyUI output arrays: images, gifs, videos, audio, 3d, files
+      // Extract from standard ComfyUI output arrays: images, gifs, video/videos, audio, 3d/mesh, files
       const itemArrays: Array<{ items: any[]; defaultType: MediaType }> = [];
 
       if (Array.isArray(valObj.images)) itemArrays.push({ items: valObj.images, defaultType: "image" });
       if (Array.isArray(valObj.gifs)) itemArrays.push({ items: valObj.gifs, defaultType: "video" });
+      if (Array.isArray(valObj.video)) itemArrays.push({ items: valObj.video, defaultType: "video" });
       if (Array.isArray(valObj.videos)) itemArrays.push({ items: valObj.videos, defaultType: "video" });
       if (Array.isArray(valObj.audio)) itemArrays.push({ items: valObj.audio, defaultType: "audio" });
+      if (Array.isArray(valObj["3d"])) itemArrays.push({ items: valObj["3d"], defaultType: "3d" });
       if (Array.isArray(valObj.mesh)) itemArrays.push({ items: valObj.mesh, defaultType: "3d" });
       if (Array.isArray(valObj.files)) itemArrays.push({ items: valObj.files, defaultType: "file" });
 
@@ -900,13 +932,21 @@ export class McpGenerationSession {
     if (input.action === "cancel") {
       for (const pid of runRecord.promptIds) {
         try {
-          await this.client.ext.queue.cancelPrompt(pid);
+          if (this.client.ext.jobs?.isSupported) {
+            await this.client.ext.jobs.cancelJob(pid);
+          } else {
+            await this.client.ext.queue.cancelPrompt(pid);
+            if (runRecord.status === "running") {
+              await this.client.ext.queue.interrupt(pid).catch(() => {});
+            }
+          }
         } catch {
           // Fallback interrupt
           await this.client.ext.queue.interrupt(pid).catch(() => {});
         }
       }
       runRecord.status = "cancelled";
+      this.evictOldTerminalRuns();
       return runRecord;
     }
 

@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import fs from "fs/promises";
 import path from "path";
+import { extractComboOptions } from "../features/node.js";
 import { Workflow } from "../workflow.js";
 import { RecipeCatalog } from "./recipe-catalog.js";
 import { createBoundedImage, createContactSheet, createCrop, createSideBySideComparison, toMcpImageContent } from "./review-images.js";
@@ -35,10 +36,35 @@ export class McpGenerationSession {
     promptToRunId = new Map();
     cachedNodeDefs = null;
     cachedNodeDefsTime = 0;
-    constructor(client, catalog, recipeCatalog) {
+    maxRetainedRuns;
+    constructor(client, catalog, recipeCatalog, options) {
         this.client = client;
         this.catalog = catalog;
         this.recipeCatalog = recipeCatalog || new RecipeCatalog();
+        this.maxRetainedRuns = options?.maxRetainedRuns ?? 200;
+    }
+    evictOldTerminalRuns() {
+        if (this.maxRetainedRuns <= 0)
+            return;
+        const terminalIds = [];
+        for (const [id, rec] of this.runs.entries()) {
+            if (rec.status === "completed" || rec.status === "failed" || rec.status === "cancelled") {
+                terminalIds.push(id);
+            }
+        }
+        const excess = terminalIds.length - this.maxRetainedRuns;
+        for (let i = 0; i < excess; i++) {
+            const evictId = terminalIds[i];
+            if (!evictId)
+                continue;
+            const evicted = this.runs.get(evictId);
+            if (evicted) {
+                for (const pid of evicted.promptIds) {
+                    this.promptToRunId.delete(pid);
+                }
+            }
+            this.runs.delete(evictId);
+        }
     }
     getClient() {
         return this.client;
@@ -115,39 +141,30 @@ export class McpGenerationSession {
         let checkpoints = [];
         let clips = [];
         let vaes = [];
-        try {
-            if (this.client?.ext?.node) {
-                [unets, checkpoints, clips, vaes] = await Promise.all([
-                    this.client.ext.node.getUnets().catch(() => []),
-                    this.client.ext.node.getCheckpoints().catch(() => []),
-                    this.client.ext.node.getClips().catch(() => []),
-                    this.client.ext.node.getVaes().catch(() => [])
-                ]);
+        const hasFreshNodeDefs = this.cachedNodeDefs && Date.now() - this.cachedNodeDefsTime < 60000;
+        if (!hasFreshNodeDefs) {
+            try {
+                if (this.client?.ext?.node) {
+                    [unets, checkpoints, clips, vaes] = await Promise.all([
+                        this.client.ext.node.getUnets().catch(() => []),
+                        this.client.ext.node.getCheckpoints().catch(() => []),
+                        this.client.ext.node.getClips().catch(() => []),
+                        this.client.ext.node.getVaes().catch(() => [])
+                    ]);
+                }
             }
-        }
-        catch {
-            // Fallback below
+            catch {
+                // Fallback below
+            }
         }
         const nodeDefs = this.cachedNodeDefs;
         if (nodeDefs) {
-            if (nodeDefs.UNETLoader?.input?.required?.unet_name?.[0]) {
-                unets.push(...nodeDefs.UNETLoader.input.required.unet_name[0]);
-            }
-            if (nodeDefs.NunchakuZImageDiTLoader?.input?.required?.model_name?.[0]) {
-                unets.push(...nodeDefs.NunchakuZImageDiTLoader.input.required.model_name[0]);
-            }
-            if (nodeDefs.CheckpointLoaderSimple?.input?.required?.ckpt_name?.[0]) {
-                checkpoints.push(...nodeDefs.CheckpointLoaderSimple.input.required.ckpt_name[0]);
-            }
-            if (nodeDefs.CLIPLoader?.input?.required?.clip_name?.[0]) {
-                clips.push(...nodeDefs.CLIPLoader.input.required.clip_name[0]);
-            }
-            if (nodeDefs.DualCLIPLoader?.input?.required?.clip_name1?.[0]) {
-                clips.push(...nodeDefs.DualCLIPLoader.input.required.clip_name1[0]);
-            }
-            if (nodeDefs.VAELoader?.input?.required?.vae_name?.[0]) {
-                vaes.push(...nodeDefs.VAELoader.input.required.vae_name[0]);
-            }
+            unets.push(...extractComboOptions(nodeDefs.UNETLoader?.input?.required?.unet_name));
+            unets.push(...extractComboOptions(nodeDefs.NunchakuZImageDiTLoader?.input?.required?.model_name));
+            checkpoints.push(...extractComboOptions(nodeDefs.CheckpointLoaderSimple?.input?.required?.ckpt_name));
+            clips.push(...extractComboOptions(nodeDefs.CLIPLoader?.input?.required?.clip_name));
+            clips.push(...extractComboOptions(nodeDefs.DualCLIPLoader?.input?.required?.clip_name1));
+            vaes.push(...extractComboOptions(nodeDefs.VAELoader?.input?.required?.vae_name));
         }
         return {
             unets: Array.from(new Set(unets)),
@@ -165,36 +182,21 @@ export class McpGenerationSession {
         await this.ensureConnected();
         const includeModels = input?.includeModels ?? true;
         const includeStats = input?.includeStats ?? true;
-        let systemStats = null;
-        let queueStatus = null;
-        let checkpoints = [];
+        const [systemStats, queueStatus] = await Promise.all([
+            includeStats ? this.client.ext.system.getSystemStats().catch(() => null) : Promise.resolve(null),
+            this.client.getQueue().catch(() => null)
+        ]);
+        let availableModels = { unets: [], checkpoints: [], clips: [], vaes: [] };
         let loras = [];
         let samplers = null;
-        try {
-            if (includeStats) {
-                systemStats = await this.client.ext.system.getSystemStats().catch(() => null);
-            }
+        if (includeModels) {
+            [availableModels, loras, samplers] = await Promise.all([
+                this.getAvailableModels().catch(() => ({ unets: [], checkpoints: [], clips: [], vaes: [] })),
+                this.client.ext?.node?.getLoras().catch(() => []) ?? Promise.resolve([]),
+                this.client.ext?.node?.getSamplerInfo().catch(() => null) ?? Promise.resolve(null)
+            ]);
         }
-        catch {
-            // Non-fatal
-        }
-        try {
-            queueStatus = await this.client.getQueue().catch(() => null);
-        }
-        catch {
-            // Non-fatal
-        }
-        try {
-            if (includeModels) {
-                checkpoints = await this.client.ext.node.getCheckpoints().catch(() => []);
-                loras = await this.client.ext.node.getLoras().catch(() => []);
-                samplers = await this.client.ext.node.getSamplerInfo().catch(() => null);
-            }
-        }
-        catch {
-            // Non-fatal
-        }
-        const availableModels = await this.getAvailableModels();
+        const checkpoints = availableModels.checkpoints;
         const recipeList = this.recipeCatalog.list(availableModels, { installedOnly: true });
         const workflows = await this.catalog.scan().catch(() => []);
         return {
@@ -203,7 +205,7 @@ export class McpGenerationSession {
             reachable: systemStats !== null || queueStatus !== null,
             connected: this.client.connectionState === "connected",
             connectionState: this.client.connectionState,
-            comfyUrl: this.client.url || "http://127.0.0.1:8188",
+            comfyUrl: this.client.apiHost || this.client.url || "http://127.0.0.1:8188",
             activeJobs: queueStatus?.queue_running?.length || 0,
             pendingJobs: queueStatus?.queue_pending?.length || 0,
             system: systemStats?.system || null,
@@ -372,7 +374,7 @@ export class McpGenerationSession {
             const inputTypes = [];
             for (const [k, v] of Object.entries(def.input?.required || {})) {
                 const spec = v;
-                const typeName = Array.isArray(spec[0]) ? "ENUM" : String(spec[0]);
+                const typeName = Array.isArray(spec[0]) || spec[0] === "COMBO" ? "ENUM" : String(spec[0]);
                 inputTypes.push(`${k}: ${typeName}`);
             }
             const outputTypes = (def.output || []).map((t, idx) => {
@@ -609,21 +611,41 @@ export class McpGenerationSession {
             })();
             jobPromises.push(runPromise);
         }
-        if (input.wait !== false) {
-            const timeoutMs = input.timeoutMs || 120000;
-            const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error(`Generation timed out after ${timeoutMs}ms`)), timeoutMs));
-            try {
-                await Promise.race([Promise.all(jobPromises), timeoutPromise]);
+        const allDone = Promise.all(jobPromises).then(() => {
+            if (runRecord.status !== "cancelled" && runRecord.status !== "failed") {
                 runRecord.status = "completed";
                 runRecord.completedAt = Date.now();
             }
+            this.evictOldTerminalRuns();
+        });
+        if (input.wait !== false) {
+            const timeoutMs = input.timeoutMs || 120000;
+            let timeoutHandle;
+            const timeoutPromise = new Promise((_, reject) => {
+                timeoutHandle = setTimeout(() => reject(new Error(`Generation timed out after ${timeoutMs}ms`)), timeoutMs);
+                timeoutHandle.unref?.();
+            });
+            try {
+                await Promise.race([allDone, timeoutPromise]);
+            }
             catch (err) {
                 const curStatus = runRecord.status;
-                if (curStatus !== "completed") {
+                if (curStatus !== "completed" && curStatus !== "cancelled") {
                     runRecord.status = "failed";
                     runRecord.error = err.message || String(err);
                 }
+                this.evictOldTerminalRuns();
             }
+            finally {
+                if (timeoutHandle !== undefined) {
+                    clearTimeout(timeoutHandle);
+                }
+            }
+        }
+        else {
+            allDone.catch(() => {
+                this.evictOldTerminalRuns();
+            });
         }
         return runRecord;
     }
@@ -637,16 +659,20 @@ export class McpGenerationSession {
             const valObj = val;
             if (!valObj || typeof valObj !== "object")
                 continue;
-            // Extract from standard ComfyUI output arrays: images, gifs, videos, audio, 3d, files
+            // Extract from standard ComfyUI output arrays: images, gifs, video/videos, audio, 3d/mesh, files
             const itemArrays = [];
             if (Array.isArray(valObj.images))
                 itemArrays.push({ items: valObj.images, defaultType: "image" });
             if (Array.isArray(valObj.gifs))
                 itemArrays.push({ items: valObj.gifs, defaultType: "video" });
+            if (Array.isArray(valObj.video))
+                itemArrays.push({ items: valObj.video, defaultType: "video" });
             if (Array.isArray(valObj.videos))
                 itemArrays.push({ items: valObj.videos, defaultType: "video" });
             if (Array.isArray(valObj.audio))
                 itemArrays.push({ items: valObj.audio, defaultType: "audio" });
+            if (Array.isArray(valObj["3d"]))
+                itemArrays.push({ items: valObj["3d"], defaultType: "3d" });
             if (Array.isArray(valObj.mesh))
                 itemArrays.push({ items: valObj.mesh, defaultType: "3d" });
             if (Array.isArray(valObj.files))
@@ -754,7 +780,15 @@ export class McpGenerationSession {
         if (input.action === "cancel") {
             for (const pid of runRecord.promptIds) {
                 try {
-                    await this.client.ext.queue.cancelPrompt(pid);
+                    if (this.client.ext.jobs?.isSupported) {
+                        await this.client.ext.jobs.cancelJob(pid);
+                    }
+                    else {
+                        await this.client.ext.queue.cancelPrompt(pid);
+                        if (runRecord.status === "running") {
+                            await this.client.ext.queue.interrupt(pid).catch(() => { });
+                        }
+                    }
                 }
                 catch {
                     // Fallback interrupt
@@ -762,6 +796,7 @@ export class McpGenerationSession {
                 }
             }
             runRecord.status = "cancelled";
+            this.evictOldTerminalRuns();
             return runRecord;
         }
         if (input.action === "wait") {

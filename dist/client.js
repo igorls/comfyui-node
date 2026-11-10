@@ -17,6 +17,7 @@ import { JobsFeature } from "./features/jobs.js";
 import { AssetsFeature } from "./features/assets.js";
 import { runWebSocketReconnect } from "./utils/ws-reconnect.js";
 import { Workflow } from "./workflow.js";
+const utf8Decoder = new TextDecoder("utf-8");
 /**
  * Primary client for interacting with a ComfyUI server.
  *
@@ -339,6 +340,18 @@ export class ComfyApi extends TypedEventTarget {
         this.isReady = true;
     }
     /**
+     * Compose merged default + credential + per-call request headers.
+     * @internal
+     */
+    getRequestHeaders(callerHeaders = {}) {
+        return {
+            Connection: "close",
+            ...this.headers,
+            ...this.getCredentialHeaders(),
+            ...callerHeaders
+        };
+    }
+    /**
      * Fetches data from the API.
      *
      * @param route - The route to fetch data from.
@@ -350,12 +363,7 @@ export class ComfyApi extends TypedEventTarget {
             options = {};
         }
         const callerHeaders = options.headers || {};
-        options.headers = {
-            Connection: "close",
-            ...this.headers,
-            ...this.getCredentialHeaders(),
-            ...callerHeaders
-        };
+        options.headers = this.getRequestHeaders(callerHeaders);
         options.mode = "cors";
         // Update last activity timestamp to keep WebSocket alive during HTTP requests
         this.resetLastActivity();
@@ -637,18 +645,13 @@ export class ComfyApi extends TypedEventTarget {
         try {
             if (u8.byteLength < payloadOffset + 4)
                 return null;
-        }
-        catch { }
-        // Re-parse with explicit big-endian
-        try {
             const view = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
             const metaLen = view.getUint32(payloadOffset, false /* big-endian */);
             const metaStart = payloadOffset + 4;
             const metaEnd = metaStart + metaLen;
             if (metaEnd > u8.byteLength)
                 return null;
-            const metaBytes = u8.slice(metaStart, metaEnd);
-            const metaText = new TextDecoder("utf-8").decode(metaBytes);
+            const metaText = utf8Decoder.decode(u8.subarray(metaStart, metaEnd));
             let metadata;
             try {
                 metadata = JSON.parse(metaText);
@@ -656,7 +659,7 @@ export class ComfyApi extends TypedEventTarget {
             catch (e) {
                 metadata = { parse_error: String(e) };
             }
-            const imageBytes = u8.slice(metaEnd);
+            const imageBytes = u8.subarray(metaEnd);
             const type = (metadata && metadata.image_type) || "image/jpeg";
             const blob = new Blob([imageBytes], { type });
             return { blob, metadata };
@@ -683,12 +686,11 @@ export class ComfyApi extends TypedEventTarget {
         }
         const view = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
         const nodeIdLength = view.getUint32(4, false /* big-endian */);
-        const textDecoder = new TextDecoder("utf-8");
         const payloadStart = 8;
         if (nodeIdLength <= u8.byteLength - payloadStart) {
             const nodeIdEnd = payloadStart + nodeIdLength;
-            const nodeId = textDecoder.decode(u8.slice(payloadStart, nodeIdEnd));
-            const text = textDecoder.decode(u8.slice(nodeIdEnd));
+            const nodeId = utf8Decoder.decode(u8.subarray(payloadStart, nodeIdEnd));
+            const text = utf8Decoder.decode(u8.subarray(nodeIdEnd));
             return {
                 channel: nodeIdLength,
                 nodeId,
@@ -698,7 +700,7 @@ export class ComfyApi extends TypedEventTarget {
         }
         return {
             channel: nodeIdLength,
-            text: textDecoder.decode(u8.slice(payloadStart))
+            text: utf8Decoder.decode(u8.subarray(payloadStart))
         };
     }
     /**
@@ -939,21 +941,29 @@ export class ComfyApi extends TypedEventTarget {
                 startHeartbeat();
                 // Update connection state
                 this._connectionState = "connected";
+                if (this._pollingTimer) {
+                    clearInterval(this._pollingTimer);
+                    this._pollingTimer = null;
+                }
+                // Announce feature flags BEFORE emitting connected/reconnected: ComfyUI's
+                // server.py only negotiates feature_flags on the very first client WS message.
+                if (this.socket && this.socket.readyState === WebSocket.OPEN) {
+                    try {
+                        this.socket.send(JSON.stringify({
+                            type: "feature_flags",
+                            data: this.announcedFeatureFlags
+                        }));
+                    }
+                    catch (err) {
+                        this.log("socket", "Failed to send feature_flags announcement", err);
+                    }
+                }
                 if (isReconnect) {
                     this.dispatchEvent(new CustomEvent("reconnected"));
                 }
                 else {
                     this.dispatchEvent(new CustomEvent("connected"));
                 }
-                if (this._pollingTimer) {
-                    clearInterval(this._pollingTimer);
-                    this._pollingTimer = null;
-                }
-                // Announce feature flags (configurable via constructor option)
-                this.socket?.send(JSON.stringify({
-                    type: "feature_flags",
-                    data: this.announcedFeatureFlags
-                }));
             };
         }
         catch (error) {
@@ -994,14 +1004,14 @@ export class ComfyApi extends TypedEventTarget {
                                 // Legacy: preview image without metadata
                                 const imageType = view.getUint32(4); // 1=jpeg, 2=png
                                 const imageMime = imageType === 2 ? "image/png" : "image/jpeg";
-                                const imageBlob = new Blob([u8.slice(8)], { type: imageMime });
+                                const imageBlob = new Blob([u8.subarray(8)], { type: imageMime });
                                 this.log("socket", "b_preview (binary) received", { size: u8.byteLength, mime: imageMime });
                                 this.dispatchEvent(new CustomEvent("b_preview", { detail: imageBlob }));
                                 break;
                             }
                             case 2: {
                                 // Unencoded preview image (raw). Forward bytes to consumers.
-                                const bytes = u8.slice(4);
+                                const bytes = u8.subarray(4);
                                 this.log("socket", "b_preview_raw (binary) received", { size: bytes.byteLength });
                                 this.dispatchEvent(new CustomEvent("b_preview_raw", { detail: bytes }));
                                 break;

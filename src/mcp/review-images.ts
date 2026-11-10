@@ -1,4 +1,4 @@
-import sharp from "sharp";
+import sharp, { type OverlayOptions } from "sharp";
 import { CropBounds } from "./schemas.js";
 
 export interface ProcessedImageResult {
@@ -176,7 +176,7 @@ export async function createContactSheet(
   const totalWidth = cols * tileWidth + (cols + 1) * padding;
   const totalHeight = rows * (tileHeight + headerHeight) + (rows + 1) * padding;
 
-  const composites: sharp.OverlayOptions[] = [];
+  const composites: OverlayOptions[] = [];
 
   for (let i = 0; i < items.length; i++) {
     const item = items[i];
@@ -321,7 +321,7 @@ export async function createSideBySideComparison(
     </svg>`
   );
 
-  const composites: sharp.OverlayOptions[] = [
+  const composites: OverlayOptions[] = [
     {
       input: leftHeaderSvg,
       left: padding,

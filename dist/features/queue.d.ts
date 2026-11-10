@@ -1,5 +1,5 @@
 import { ComfyApi } from "../client.js";
-import { QueueManageResponse, QueuePromptResponse } from "../types/api.js";
+import { QueueManageResponse, QueuePromptOptions, QueuePromptResponse } from "../types/api.js";
 import { FeatureBase } from "./base.js";
 /**
  * Queue & execution control endpoints (enqueue / append / interrupt).
@@ -11,10 +11,11 @@ export declare class QueueFeature extends FeatureBase {
      * Enqueue a workflow for execution.
      * @param number Explicit queue position: `null` append (default), `-1` front, `0` auto, positive integer index.
      * @param workflow Serialized workflow / graph JSON.
+     * @param options Optional ComfyUI prompt options (`promptId`, `partialExecutionTargets`, `workflowMetadata`, `extraData`).
      */
-    queuePrompt(number: number | null, workflow: object): Promise<QueuePromptResponse>;
+    queuePrompt(number: number | null, workflow: object, options?: QueuePromptOptions): Promise<QueuePromptResponse>;
     /** Shorthand for append enqueue (position null). */
-    appendPrompt(workflow: object): Promise<QueuePromptResponse>;
+    appendPrompt(workflow: object, options?: QueuePromptOptions): Promise<QueuePromptResponse>;
     /**
      * Interrupt an in‑flight prompt by id (or all if omitted depending on server semantics).
      */

@@ -1,17 +1,29 @@
 export var OSType;
 (function (OSType) {
     /**
-     * Unix-like operating systems
+     * Unix-like operating systems (legacy os.name)
      */
     OSType["POSIX"] = "posix";
     /**
-     * Windows operating systems
+     * Windows operating systems (legacy os.name)
      */
     OSType["NT"] = "nt";
     /**
      * Java virtual machine
      */
     OSType["JAVA"] = "java";
+    /**
+     * Linux platform (sys.platform)
+     */
+    OSType["LINUX"] = "linux";
+    /**
+     * Windows platform (sys.platform)
+     */
+    OSType["WIN32"] = "win32";
+    /**
+     * macOS platform (sys.platform)
+     */
+    OSType["DARWIN"] = "darwin";
 })(OSType || (OSType = {}));
 // ============================================================================
 // Jobs API Types (ComfyUI v0.6.0+)

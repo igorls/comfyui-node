@@ -315,9 +315,25 @@ export class Workflow<T extends WorkflowJSON = WorkflowJSON, O extends OutputMap
 
     private inferDefaultOutputs() {
         if (this.outputNodeIds.length === 0) {
-            // naive heuristic: collect SaveImage nodes
+            // Collect standard terminal media output nodes (images, video, audio, 3D, text)
             for (const [id, node] of Object.entries(this.json)) {
-                if ((node as any).class_type?.toLowerCase().includes('saveimage')) this.outputNodeIds.push(id);
+                const ct = String((node as any)?.class_type || '').toLowerCase();
+                if (
+                    ct.includes('saveimage') ||
+                    ct.includes('previewimage') ||
+                    ct.includes('savevideo') ||
+                    ct.includes('videocombine') ||
+                    ct.includes('saveanimated') ||
+                    ct.includes('savewebm') ||
+                    ct.includes('saveaudio') ||
+                    ct.includes('savegltf') ||
+                    ct.includes('saveglb') ||
+                    ct.includes('saveobj') ||
+                    ct.includes('save3d') ||
+                    ct.includes('savetext')
+                ) {
+                    this.outputNodeIds.push(id);
+                }
             }
         }
     }
@@ -345,15 +361,16 @@ export class Workflow<T extends WorkflowJSON = WorkflowJSON, O extends OutputMap
         }
         const job = new WorkflowJob<WorkflowResult & O>();
 
-        // Auto-randomize any node input field named 'seed' whose value is -1 (common ComfyUI convention)
+        // Auto-randomize any node input field named 'seed' or 'noise_seed' whose value is -1 (common ComfyUI convention)
         const autoSeeds: Record<string, number> = {};
         try {
             for (const [nodeId, node] of Object.entries(this.json)) {
                 const n: any = node;
-                if (n && n.inputs && Object.prototype.hasOwnProperty.call(n.inputs, 'seed')) {
-                    if (n.inputs.seed === -1) {
+                if (!n || !n.inputs) continue;
+                for (const seedField of ['seed', 'noise_seed'] as const) {
+                    if (Object.prototype.hasOwnProperty.call(n.inputs, seedField) && n.inputs[seedField] === -1) {
                         const val = Math.floor(Math.random() * 2_147_483_647); // 32-bit positive range typical for seeds
-                        n.inputs.seed = val;
+                        n.inputs[seedField] = val;
                         autoSeeds[nodeId] = val;
                     }
                 }
@@ -422,10 +439,27 @@ export class Workflow<T extends WorkflowJSON = WorkflowJSON, O extends OutputMap
         // Wait until the job is accepted (pending) OR failed during enqueue
         await new Promise<void>((resolve, reject) => {
             let settled = false;
-            job.on('pending', () => { if (!settled) { settled = true; resolve(); } });
-            job.on('failed', (err: any) => { if (!settled) { settled = true; reject(err); } });
-            // Safety timeout in case events never fire (e.g., silent failure) -> resolve to allow user to still interact
-            setTimeout(() => { if (!settled) { settled = true; resolve(); } }, 5000);
+            const safetyTimer = setTimeout(() => {
+                if (!settled) {
+                    settled = true;
+                    resolve();
+                }
+            }, 5000);
+            safetyTimer.unref?.();
+            job.on('pending', () => {
+                if (!settled) {
+                    settled = true;
+                    clearTimeout(safetyTimer);
+                    resolve();
+                }
+            });
+            job.on('failed', (err: any) => {
+                if (!settled) {
+                    settled = true;
+                    clearTimeout(safetyTimer);
+                    reject(err);
+                }
+            });
         });
         return job;
     }

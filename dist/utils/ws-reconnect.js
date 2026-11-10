@@ -39,27 +39,31 @@ export function runWebSocketReconnect(api, factory, opts = {}) {
         catch (err) {
             api.dispatchEvent(new CustomEvent("log", { detail: { fnName: "ws-reconnect", message: "Factory error", data: err } }));
         }
-        if (!aborted && attempt < maxAttempts) {
+        if (!aborted && attempt <= maxAttempts) {
             const delay = computeDelay();
             pendingTimer = scheduler(() => {
+                pendingTimer = null;
                 if (aborted)
                     return;
                 const s = api.socket;
-                if (!s) {
-                    tryReconnect();
-                }
-                else if (s.readyState === WebSocket.OPEN || s.readyState === WebSocket.CONNECTING) {
+                if (s && s.readyState === WebSocket.OPEN) {
                     api.dispatchEvent(new CustomEvent("log", { detail: { fnName: "ws-reconnect", message: "Reconnection successful" } }));
+                    return;
+                }
+                if (attempt < maxAttempts) {
+                    tryReconnect();
                 }
                 else {
-                    tryReconnect();
+                    api.releaseSocket();
+                    if (!aborted) {
+                        api.dispatchEvent(new CustomEvent("reconnection_failed"));
+                    }
                 }
             }, delay);
         }
-        else {
-            if (!aborted) {
-                api.dispatchEvent(new CustomEvent("reconnection_failed"));
-            }
+        else if (!aborted) {
+            api.releaseSocket();
+            api.dispatchEvent(new CustomEvent("reconnection_failed"));
         }
     };
     tryReconnect();
@@ -68,12 +72,12 @@ export function runWebSocketReconnect(api, factory, opts = {}) {
             if (aborted)
                 return;
             aborted = true;
-            if (pendingTimer && typeof pendingTimer === "object" && "ref" in pendingTimer) {
-                // Node.js Timeout object: clear via clearTimeout
+            if (pendingTimer !== null) {
                 try {
                     clearTimeout(pendingTimer);
                 }
                 catch { }
+                pendingTimer = null;
             }
             api.dispatchEvent(new CustomEvent("log", { detail: { fnName: "ws-reconnect", message: "Reconnection aborted" } }));
         },

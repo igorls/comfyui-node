@@ -1,4 +1,33 @@
 import { EnqueueFailedError } from "../types/error.js";
+function summarizeNodeErrors(nodeErrors) {
+    if (!nodeErrors || typeof nodeErrors !== "object")
+        return undefined;
+    const summaries = [];
+    for (const [nodeId, entry] of Object.entries(nodeErrors)) {
+        if (!entry || typeof entry !== "object")
+            continue;
+        const classType = typeof entry.class_type === "string" ? ` (${entry.class_type})` : "";
+        const errs = Array.isArray(entry.errors) ? entry.errors : [];
+        for (const err of errs) {
+            if (!err || typeof err !== "object")
+                continue;
+            const errMsg = typeof err.message === "string" ? err.message.trim() : "";
+            const errDetails = typeof err.details === "string" ? err.details.trim() : "";
+            const errType = typeof err.type === "string" ? err.type.trim() : "";
+            const combined = errMsg && errDetails && errDetails !== errMsg
+                ? `${errMsg} (${errDetails})`
+                : errDetails || errMsg || errType;
+            if (combined) {
+                summaries.push(`node ${nodeId}${classType}: ${combined}`);
+            }
+            if (summaries.length >= 3)
+                break;
+        }
+        if (summaries.length >= 3)
+            break;
+    }
+    return summaries.length ? summaries.join("; ") : undefined;
+}
 /**
  * Extract a diagnostic reason string from arbitrary JSON
  * @param json - The JSON object to extract the reason from
@@ -8,7 +37,29 @@ function extractReason(json) {
     if (!json || typeof json !== "object")
         return undefined;
     const maybeRecord = json;
-    const direct = maybeRecord.error || maybeRecord.message || maybeRecord.detail;
+    const rawError = maybeRecord.error;
+    if (typeof rawError === "string" && rawError.trim()) {
+        const nodeSummary = summarizeNodeErrors(maybeRecord.node_errors);
+        return nodeSummary ? `${rawError} (${nodeSummary})` : rawError;
+    }
+    if (rawError && typeof rawError === "object") {
+        const parts = [];
+        const msg = typeof rawError.message === "string" ? rawError.message.trim() : "";
+        const details = typeof rawError.details === "string" ? rawError.details.trim() : "";
+        const code = typeof rawError.type === "string" ? rawError.type : typeof rawError.code === "string" ? rawError.code : "";
+        if (msg)
+            parts.push(msg);
+        if (details && details !== msg)
+            parts.push(details);
+        if (!parts.length && code)
+            parts.push(code);
+        const nodeSummary = summarizeNodeErrors(maybeRecord.node_errors);
+        if (nodeSummary)
+            parts.push(`[${nodeSummary}]`);
+        if (parts.length)
+            return parts.join(": ");
+    }
+    const direct = maybeRecord.message || maybeRecord.detail;
     if (direct && typeof direct === "string")
         return direct;
     if (Array.isArray(maybeRecord.errors) && maybeRecord.errors.length) {
@@ -19,7 +70,7 @@ function extractReason(json) {
             return first.message || first.error || JSON.stringify(first).slice(0, 200);
         }
     }
-    return undefined;
+    return summarizeNodeErrors(maybeRecord.node_errors);
 }
 /**
  * Builds a detailed EnqueueFailedError from a Response object

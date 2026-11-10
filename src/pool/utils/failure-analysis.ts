@@ -21,7 +21,7 @@ export interface WorkflowFailureAnalysis {
 
 function coerceString(value: unknown): string {
   if (typeof value === "string") return value;
-  if (value == null) return "";
+  if (value == null || typeof value === "object") return "";
   try {
     return String(value);
   } catch {
@@ -83,7 +83,13 @@ function collectCandidateStrings(err: EnqueueFailedError | CustomEventError | Er
 function getErrorCode(err: EnqueueFailedError): string | undefined {
   const data = err.bodyJSON;
   if (data && typeof data === "object") {
-    const code = (data as any).error ?? (data as any).code;
+    const rawErr = (data as any).error;
+    if (typeof rawErr === "string" && rawErr) return rawErr;
+    if (rawErr && typeof rawErr === "object") {
+      const nestedCode = rawErr.type ?? rawErr.code;
+      if (typeof nestedCode === "string" && nestedCode) return nestedCode;
+    }
+    const code = (data as any).code;
     if (typeof code === "string" && code) {
       return code;
     }

@@ -1,5 +1,5 @@
 import { ComfyApi } from "../client.js";
-import { ImageInfo } from "../types/api.js";
+import { ImageInfo, ImageViewOptions, UserDataFullInfoEntry, UserDataV2Entry } from "../types/api.js";
 import { FeatureBase } from "./base.js";
 /** File upload helpers and userdata file operations. */
 export declare class FileFeature extends FeatureBase {
@@ -8,7 +8,7 @@ export declare class FileFeature extends FeatureBase {
      * Uploads an image file to the server.
      * @param file - The image file to upload.
      * @param fileName - The name of the image file.
-     * @param override - Optional. Specifies whether to override an existing file with the same name. Default is true.
+     * @param config - Optional upload configuration (`override`, `subfolder`, `type`).
      * @returns A Promise that resolves to an object containing the image information and the URL of the uploaded image,
      *          or false if the upload fails.
      */
@@ -33,14 +33,15 @@ export declare class FileFeature extends FeatureBase {
     } | false>;
     /**
      * Returns the path to an image based on the provided image information.
-     * @param imageInfo - The information of the image.
+     * @param imageInfo - The information of the image (supports `blake3:...` asset hashes on ComfyUI v0.44+).
+     * @param viewOptions - Optional `/view` parameters (`preview`, `channel`).
      * @returns The path to the image.
      */
-    getPathImage(imageInfo: ImageInfo): string;
+    getPathImage(imageInfo: ImageInfo, viewOptions?: ImageViewOptions): string;
     /**
-     * Get blob of image based on the provided image information. Use when the server have credential.
+     * Get blob of image based on the provided image information. Use when the server has credentials.
      */
-    getImage(imageInfo: ImageInfo): Promise<Blob>;
+    getImage(imageInfo: ImageInfo, viewOptions?: ImageViewOptions): Promise<Blob>;
     /**
      * Retrieves a user data file for the current user.
      * @param {string} file The name of the userdata file to load.
@@ -51,11 +52,13 @@ export declare class FileFeature extends FeatureBase {
      * Stores a user data file for the current user.
      * @param {string} file The name of the userdata file to save.
      * @param {unknown} data The data to save to the file.
-     * @param {RequestInit & { overwrite?: boolean, stringify?: boolean, throwOnError?: boolean }} [options] Additional options for storing the file.
+     * @param {RequestInit & { overwrite?: boolean, fullInfo?: boolean, stringify?: boolean, throwOnError?: boolean }} [options] Additional options for storing the file.
      * @returns {Promise<Response>}
      */
-    storeUserData(file: string, data: unknown, options?: RequestInit & {
+    storeUserData(file: string, data: unknown, options?: Omit<RequestInit, "headers"> & {
+        headers?: Record<string, string>;
         overwrite?: boolean;
+        fullInfo?: boolean;
         stringify?: boolean;
         throwOnError?: boolean;
     }): Promise<Response>;
@@ -69,19 +72,24 @@ export declare class FileFeature extends FeatureBase {
      * Moves a user data file for the current user.
      * @param {string} source The userdata file to move.
      * @param {string} dest The destination for the file.
-     * @param {RequestInit & { overwrite?: boolean }} [options] Additional options for moving the file.
+     * @param {RequestInit & { overwrite?: boolean, fullInfo?: boolean }} [options] Additional options for moving the file.
      * @returns {Promise<Response>}
      */
     moveUserData(source: string, dest: string, options?: RequestInit & {
         overwrite?: boolean;
+        fullInfo?: boolean;
     }): Promise<Response>;
     /**
-     * Lists user data files for the current user.
-     * @param {string} dir The directory in which to list files.
-     * @param {boolean} [recurse] If the listing should be recursive.
-     * @param {boolean} [split] If the paths should be split based on the OS path separator.
-     * @returns {Promise<string[]>} The list of files.
+     * Lists user data files for the current user (`GET /userdata`).
      */
     listUserData(dir: string, recurse?: boolean, split?: boolean): Promise<string[]>;
+    listUserData(dir: string, recurse: boolean | undefined, split: boolean | undefined, fullInfo: true | {
+        fullInfo: true;
+    }): Promise<UserDataFullInfoEntry[]>;
+    /**
+     * Lists structured files and directories in the user's data storage (`GET /v2/userdata`).
+     * @param relativePath Optional relative directory path within user data root (defaults to `""`).
+     */
+    listUserDataV2(relativePath?: string): Promise<UserDataV2Entry[]>;
 }
 //# sourceMappingURL=file.d.ts.map

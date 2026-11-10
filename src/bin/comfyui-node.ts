@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { startComfyMcpStdioServer } from "../mcp/server.js";
 import { packageVersion } from "../mcp/package-version.js";
 
 /** How long a closed-input server may take to release its handles before the CLI exits anyway. */
@@ -71,6 +70,7 @@ async function main() {
   }
 
   try {
+    const { startComfyMcpStdioServer } = await import("../mcp/server.js");
     await startComfyMcpStdioServer({
       comfyUrl,
       workflowDirs,

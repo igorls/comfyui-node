@@ -93,10 +93,12 @@ export class JobQueueProcessor {
             const inputs = nodeValue.inputs;
             if (!inputs || typeof inputs !== "object")
                 continue;
-            if (typeof inputs.seed === "number" && inputs.seed === -1) {
-                const val = Math.floor(Math.random() * 2_147_483_647);
-                inputs.seed = val;
-                autoSeeds[nodeId] = val;
+            for (const seedField of ["seed", "noise_seed"]) {
+                if (typeof inputs[seedField] === "number" && inputs[seedField] === -1) {
+                    const val = Math.floor(Math.random() * 2_147_483_647);
+                    inputs[seedField] = val;
+                    autoSeeds[nodeId] = val;
+                }
             }
         }
         return autoSeeds;
@@ -118,11 +120,6 @@ export class JobQueueProcessor {
             if (Object.keys(autoSeeds).length > 0) {
                 this.events.emitEvent({ type: "queue", payload: { workflowHash: this.workflowHash, message: `Applied auto seeds for job ${nextJob.jobId}: ${JSON.stringify(autoSeeds)}` } });
                 this.jobs.updateJobAutoSeeds(nextJob.jobId, autoSeeds);
-                // Update the workflow json with the new seeds before sending
-                const nodeIds = Object.keys(autoSeeds);
-                for (const nodeId of nodeIds) {
-                    workflowJson[nodeId].inputs.seed = autoSeeds[nodeId];
-                }
             }
             this.events.emitEvent({ type: "queue", payload: { workflowHash: this.workflowHash, message: `Starting job ${nextJob.jobId} on client ${preferredClient.nodeName}` } });
             const result = await api.ext.queue.queuePrompt(null, workflowJson);

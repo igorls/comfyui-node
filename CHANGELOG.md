@@ -1,5 +1,36 @@
 # Changelog
 
+## 1.12.0
+
+### Added
+
+- **ComfyUI V3 node schema (`COMBO`) support** – `extractComboOptions()` (exported from the main entry point) and all node, model, and MCP schema readers (`NodeFeature.getSamplerInfo()`, `getCheckpoints()`, `getLoras()`, `getUnets()`, `getClips()`, `getVaes()`, `McpGenerationSession`, and `WorkflowCatalog.validateWorkflow()`) now parse V3 `["COMBO", { options: [...], multiselect? }]` definitions alongside legacy V1 `[string[], config]` tuples. Expanded `NodeDef` and `NodeInputConfig` with V3 metadata fields.
+- **State-agnostic Jobs cancellation & v0.44 Jobs alignment (`api.ext.jobs`)** – Added `cancelJob(jobId)` (`POST /api/jobs/{job_id}/cancel`), `cancelJobs(jobIds)` (`POST /api/jobs/cancel`), and `listJobs(options)` (alias for `getJobs`), falling back automatically to `POST /api/queue` `{ delete }` on older servers (`404`/`405`). Normalized `listJobs({ sort_by })` (`created_at` / `execution_duration` with legacy alias mapping) and expanded `Job` / `JobOutputPreview` types (`previewable_outputs_count`, `execution_meta`, text and 3D previews).
+- **Queue submission options (`api.ext.queue`)** – `queuePrompt(number, workflow, options?)` and `appendPrompt(workflow, options?)` accept `QueuePromptOptions` (`promptId`, `partialExecutionTargets`, `workflowMetadata`, `extraData`).
+- **History pagination & management (`api.ext.history`)** – `getHistories(maxItems?, offset?)` now accepts `offset`, and new `deleteHistory(promptIds)` / `clearHistory()` methods wrap `POST /history`.
+- **Assets API v0.44 alignment & helpers (`api.ext.assets`)** – `listAssets()` supports keyset pagination via `after` (with `cursor` retained as a fallback alias) and `tags_all` / `tags_any` / `tags_none` filters, and omits the removed `metadata_filter` query parameter that returns HTTP `400 UNSUPPORTED_PARAM` on ComfyUI v0.44+. Updated `Asset`, `AssetUploadResponse`, and `TagsModificationResponse` schemas, and added `downloadAsset()`, `getAssetContentUrl()`, `assetExistsByHash()`, `listTags()`, `refineTags()`, `seedAssets()`, `getSeedStatus()`, `cancelSeed()`, and `pruneAssets()`.
+- **Core Model, Metadata & Userdata v2 helpers (`api.ext.model`, `api.ext.file`)** – Added `ModelFeature.getModelTypes()` (`GET /models`), `getModelsInFolder(folder)` (`GET /models/{folder}`), and `getModelMetadata(folder, filename)` (`GET /view_metadata/{folder}`), plus `FileFeature.listUserDataV2(path?)` (`GET /v2/userdata`), `fullInfo` options on userdata helpers, and `preview` / `channel` options on `getPathImage()` / `getImage()`.
+- **Graph discovery & i18n endpoints (`api.ext.node`, `api.ext.misc`)** – Added `NodeFeature.getNodeReplacements()` (`GET /api/node_replacements`), `MiscFeature.getGlobalSubgraphs()`, `getGlobalSubgraph(id)`, `getWorkflowTemplates()`, `getWorkflowTemplateUrl()`, and `getI18n()`.
+- **Samplers, WebSocket events & `SystemStats` updates** – Added `exp_heun_2_x0`, `exp_heun_2_x0_sde`, and `cfgpp_ud10_ab` to `TSamplerName`; added `feature_flags` and `asset_export` WebSocket events, execution event `timestamp`s, richer `progress_state` node metadata, and `comfy_package_versions` / `deploy_environment` on `SystemStatsResponse`.
+- **Bounded retention in `WorkflowPool` & MCP** – Added `WorkflowPoolOpts.completedJobRetention` (default `1000`, `0` keeps everything) and `McpServerOptions.maxRetainedRuns` (default `200`, `0` keeps everything) to prevent unbounded in-memory growth in long-running processes.
+
+### Fixed
+
+- **WebSocket reconnection race conditions (`reconnectionManager`)** – Sockets still in `CONNECTING` (`readyState === 0`) are no longer treated as connected, the final reconnect attempt now waits out its handshake window before emitting `reconnection_failed`, and `abort()` properly clears numeric timeout handles.
+- **`feature_flags` WebSocket handshake ordering** – On socket open, the client now sends its `feature_flags` capability frame *before* dispatching `connected` / `reconnected` events (matching ComfyUI's first-message protocol) and guards `socket.send()` with `readyState === WebSocket.OPEN`.
+- **`OSType` & path separator encoding in `PromptBuilder`** – `OSType` and `PromptBuilder.input(..., api.osType)` now handle `sys.platform` values (`"win32"`, `"linux"`, `"darwin"`) returned by `/system_stats` in addition to `"nt"` and `"posix"`.
+- **`NodeFeature.getNodeDefs()` encoding, HTTP error passthrough & auth headers** – Single-node lookups encode `nodeName` once safely, HTTP 4xx/5xx responses are returned directly instead of retrying over `node:http`, and the `node:http` streaming fallback forwards client auth and custom headers.
+- **`MonitoringFeature.off()` listener filter** – Fixed an inverted boolean filter that dropped unrelated listeners when detaching a single handler.
+- **Structured ComfyUI error parsing & model incompatibility detection** – `extractReason()` and pool failure analyzers unwrap structured `{ error: { type, code, message, details }, node_errors }` envelopes cleanly and recognize `unet_name` / `clip_name` and `.gguf` / `.sft` / `.onnx` validation failures.
+- **`Workflow` & `WorkflowPool` media output inference and `noise_seed: -1`** – `Workflow.from(json)` without explicit `.output()` now auto-detects `PreviewImage`, `SaveVideo`, `VHS_VideoCombine`, `SaveAnimated*`, `SaveWEBM`, `SaveAudio*`, `SaveGLTF`/`SaveGLB`/`Save3D`, and `SaveText` in addition to `SaveImage`; `WorkflowPool` preserves inferred outputs when `Workflow` has no explicit `.output()` calls; and both `Workflow` and `MultiWorkflowPool` auto-randomize `noise_seed: -1` (`RandomNoise`) alongside `seed: -1`.
+- **`FileFeature.listUserData()` root directory & `{ fullInfo }` normalization** – Normalizes `dir=""` to `"."` so root listings do not fail with HTTP `400 Directory not provided`, and accepts `{ fullInfo: true }` consistently with `storeUserData()` / `moveUserData()`.
+- **MCP session state, timer cleanup & model discovery** – `comfy_info` now reports `client.apiHost`, `comfy_generate` and `Workflow.run()` clear/unref their timeout handles on early completion so processes exit immediately without lingering timers, `wait: false` runs update their session state upon background completion, and model queries deduplicate overlapping loader lookups.
+
+### Changed
+
+- **Zero-copy binary WebSocket frame decoding & lazy CLI startup** – Binary preview and text frames slice buffers via `Uint8Array.subarray()` with a shared `TextDecoder`, and the `comfyui-node` CLI lazy-imports the MCP server and `sharp` after handling `--help` / `--version`.
+- **TypeScript 7 & dependency upgrades** – Upgraded the build toolchain to TypeScript 7 (`^7.0.2`) and updated `@modelcontextprotocol/sdk`, `sharp`, `ws`, and `zod`.
+
 ## 1.11.1
 
 ### Fixed

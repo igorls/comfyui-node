@@ -2,7 +2,7 @@ import { CustomEventError, EnqueueFailedError, MissingNodeError } from "../../ty
 function coerceString(value) {
     if (typeof value === "string")
         return value;
-    if (value == null)
+    if (value == null || typeof value === "object")
         return "";
     try {
         return String(value);
@@ -65,7 +65,15 @@ function collectCandidateStrings(err) {
 function getErrorCode(err) {
     const data = err.bodyJSON;
     if (data && typeof data === "object") {
-        const code = data.error ?? data.code;
+        const rawErr = data.error;
+        if (typeof rawErr === "string" && rawErr)
+            return rawErr;
+        if (rawErr && typeof rawErr === "object") {
+            const nestedCode = rawErr.type ?? rawErr.code;
+            if (typeof nestedCode === "string" && nestedCode)
+                return nestedCode;
+        }
+        const code = data.code;
         if (typeof code === "string" && code) {
             return code;
         }

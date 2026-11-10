@@ -1,30 +1,39 @@
 import { JobStatus } from "../types/api.js";
 import { FeatureBase } from "./base.js";
+function normalizeJobSortBy(sortBy) {
+    if (!sortBy)
+        return undefined;
+    if (sortBy === "create_time")
+        return "created_at";
+    if (sortBy === "execution_time")
+        return "execution_duration";
+    return sortBy;
+}
+function extractApiErrorMessage(payload, fallback) {
+    if (!payload || typeof payload !== "object")
+        return fallback;
+    const obj = payload;
+    if (typeof obj.error === "string" && obj.error)
+        return obj.error;
+    if (obj.error && typeof obj.error === "object") {
+        const nested = obj.error;
+        if (typeof nested.message === "string" && nested.message)
+            return nested.message;
+    }
+    if (typeof obj.message === "string" && obj.message)
+        return obj.message;
+    return fallback;
+}
 /**
  * Jobs API feature for unified job management (ComfyUI v0.6.0+).
  *
  * Provides access to the unified `/api/jobs` endpoints which offer:
- * - Consistent job representation across all states (pending, in_progress, completed, failed)
+ * - Consistent job representation across all states (pending, in_progress, completed, failed, cancelled)
+ * - State-agnostic atomic cancellation (`/api/jobs/{id}/cancel` and `/api/jobs/cancel`)
  * - Filtering by status and workflow ID
  * - Sorting by creation time or execution duration
  * - Pagination support
  * - Summary fields for efficient list views
- *
- * @example
- * ```typescript
- * const api = new ComfyApi("http://localhost:8188");
- * await api.init();
- *
- * // List recent completed jobs
- * const { jobs, pagination } = await api.ext.jobs.getJobs({
- *   status: JobStatus.COMPLETED,
- *   limit: 10,
- *   sort_order: "desc"
- * });
- *
- * // Get specific job details
- * const job = await api.ext.jobs.getJob("prompt-id-here");
- * ```
  *
  * @since ComfyUI v0.6.0
  */
@@ -34,9 +43,6 @@ export class JobsFeature extends FeatureBase {
     }
     /**
      * Check if the Jobs API is supported by the connected ComfyUI server.
-     * The Jobs API was introduced in ComfyUI v0.6.0.
-     *
-     * @returns Promise resolving to true if supported, false otherwise
      */
     async checkSupported() {
         try {
@@ -51,39 +57,9 @@ export class JobsFeature extends FeatureBase {
     }
     /**
      * List all jobs with optional filtering, sorting, and pagination.
-     *
-     * @param options - Query options for filtering and pagination
-     * @returns Promise resolving to jobs list with pagination info
-     *
-     * @example
-     * ```typescript
-     * // Get all pending and in-progress jobs
-     * const { jobs } = await api.ext.jobs.getJobs({
-     *   status: [JobStatus.PENDING, JobStatus.IN_PROGRESS]
-     * });
-     *
-     * // Get paginated completed jobs sorted by execution time
-     * const { jobs, pagination } = await api.ext.jobs.getJobs({
-     *   status: JobStatus.COMPLETED,
-     *   sort_by: "execution_duration",
-     *   sort_order: "desc",
-     *   limit: 20,
-     *   offset: 0
-     * });
-     *
-     * // Iterate through pages
-     * while (pagination.has_more) {
-     *   const next = await api.ext.jobs.getJobs({
-     *     limit: 20,
-     *     offset: pagination.offset + jobs.length
-     *   });
-     *   // process next.jobs...
-     * }
-     * ```
      */
     async getJobs(options = {}) {
         const params = new URLSearchParams();
-        // Handle status filter (can be single value or array)
         if (options.status) {
             const statuses = Array.isArray(options.status) ? options.status : [options.status];
             params.set("status", statuses.join(","));
@@ -94,8 +70,9 @@ export class JobsFeature extends FeatureBase {
         if (options.output_type) {
             params.set("output_type", options.output_type);
         }
-        if (options.sort_by) {
-            params.set("sort_by", options.sort_by);
+        const sortBy = normalizeJobSortBy(options.sort_by);
+        if (sortBy) {
+            params.set("sort_by", sortBy);
         }
         if (options.sort_order) {
             params.set("sort_order", options.sort_order);
@@ -111,15 +88,18 @@ export class JobsFeature extends FeatureBase {
         const response = await this.client.fetchApi(url);
         if (!response.ok) {
             const error = await response.json().catch(() => ({ error: "Unknown error" }));
-            throw new Error(`Failed to fetch jobs: ${error.error || response.statusText}`);
+            throw new Error(`Failed to fetch jobs: ${extractApiErrorMessage(error, response.statusText)}`);
         }
         return response.json();
     }
     /**
-     * Get a lightweight status record for a job.
-     *
-     * This maps to `/api/job/{job_id}/status`, which is useful for polling
-     * without fetching full workflow and output payloads.
+     * Alias for `getJobs` matching `listAssets` / `listUserData` naming conventions.
+     */
+    async listJobs(options = {}) {
+        return this.getJobs(options);
+    }
+    /**
+     * Get a lightweight status record for a job (`/api/job/{job_id}/status`).
      */
     async getJobStatus(jobId) {
         const response = await this.client.fetchApi(`/api/job/${encodeURIComponent(jobId)}/status`);
@@ -128,27 +108,12 @@ export class JobsFeature extends FeatureBase {
         }
         if (!response.ok) {
             const error = await response.json().catch(() => ({ error: "Unknown error" }));
-            throw new Error(`Failed to fetch job status: ${error.error || error.message || response.statusText}`);
+            throw new Error(`Failed to fetch job status: ${extractApiErrorMessage(error, response.statusText)}`);
         }
         return response.json();
     }
     /**
      * Get a single job by its ID with full details including outputs.
-     *
-     * @param jobId - The job/prompt ID to retrieve
-     * @returns Promise resolving to the job details, or null if not found
-     *
-     * @example
-     * ```typescript
-     * const job = await api.ext.jobs.getJob("abc-123-def");
-     * if (job) {
-     *   console.log(`Job ${job.id}: ${job.status}`);
-     *   if (job.status === JobStatus.COMPLETED) {
-     *     console.log(`Outputs: ${job.outputs_count}`);
-     *     console.log(`Duration: ${job.execution_end_time - job.execution_start_time}ms`);
-     *   }
-     * }
-     * ```
      */
     async getJob(jobId) {
         const response = await this.client.fetchApi(`/api/jobs/${encodeURIComponent(jobId)}`);
@@ -157,17 +122,12 @@ export class JobsFeature extends FeatureBase {
         }
         if (!response.ok) {
             const error = await response.json().catch(() => ({ error: "Unknown error" }));
-            throw new Error(`Failed to fetch job: ${error.error || response.statusText}`);
+            throw new Error(`Failed to fetch job: ${extractApiErrorMessage(error, response.statusText)}`);
         }
         return response.json();
     }
     /**
      * Get jobs filtered by a specific status.
-     * Convenience method that wraps getJobs().
-     *
-     * @param status - The status to filter by
-     * @param limit - Maximum number of jobs to return (default 100)
-     * @returns Promise resolving to array of jobs
      */
     async getJobsByStatus(status, limit = 100) {
         const response = await this.getJobs({ status, limit });
@@ -175,47 +135,90 @@ export class JobsFeature extends FeatureBase {
     }
     /**
      * Get currently running jobs.
-     * Convenience method for getJobsByStatus(JobStatus.IN_PROGRESS).
      */
     async getRunningJobs() {
         return this.getJobsByStatus(JobStatus.IN_PROGRESS);
     }
     /**
      * Get pending (queued) jobs.
-     * Convenience method for getJobsByStatus(JobStatus.PENDING).
      */
     async getPendingJobs() {
         return this.getJobsByStatus(JobStatus.PENDING);
     }
     /**
      * Get recently completed jobs.
-     *
-     * @param limit - Maximum number of jobs to return (default 20)
      */
     async getCompletedJobs(limit = 20) {
         return this.getJobsByStatus(JobStatus.COMPLETED, limit);
     }
     /**
      * Get recently failed jobs.
-     *
-     * @param limit - Maximum number of jobs to return (default 20)
      */
     async getFailedJobs(limit = 20) {
         return this.getJobsByStatus(JobStatus.FAILED, limit);
     }
     /**
-     * Cancel a pending job by ID.
-     *
-     * Comfy Cloud exposes pending cancellation through `/api/queue` with a
-     * `delete` array. Running jobs still require interrupt semantics.
+     * Get recently cancelled jobs.
      */
-    async cancelJob(jobId) {
-        return this.cancelJobs([jobId]);
+    async getCancelledJobs(limit = 20) {
+        return this.getJobsByStatus(JobStatus.CANCELLED, limit);
     }
     /**
-     * Cancel one or more pending jobs by ID.
+     * Cancel a single job by ID regardless of state (running or pending).
+     *
+     * Uses ComfyUI v0.40+ state-agnostic `POST /api/jobs/{job_id}/cancel` first,
+     * and falls back to `POST /api/queue` (`{ delete: [jobId] }`) when talking to
+     * older servers or Comfy Cloud deployments that return 404/405.
+     */
+    async cancelJob(jobId) {
+        const response = await this.client.fetchApi(`/api/jobs/${encodeURIComponent(jobId)}/cancel`, {
+            method: "POST"
+        });
+        if (response.status === 404 || response.status === 405) {
+            return this.cancelPendingQueueItems([jobId]);
+        }
+        if (!response.ok) {
+            const error = await response.json().catch(() => ({ error: "Unknown error" }));
+            throw new Error(`Failed to cancel job: ${extractApiErrorMessage(error, response.statusText)}`);
+        }
+        const body = (await response.json().catch(() => ({ cancelled: true })));
+        const cancelled = typeof body.cancelled === "boolean" ? body.cancelled : true;
+        return {
+            ...body,
+            cancelled,
+            deleted: Array.isArray(body.deleted) ? body.deleted : cancelled ? [jobId] : []
+        };
+    }
+    /**
+     * Cancel a batch of jobs by ID regardless of state (running or pending).
+     *
+     * Uses `POST /api/jobs/cancel` (`{ job_ids }`) when supported, falling back
+     * to `POST /api/queue` (`{ delete: jobIds }`) on 404/405.
      */
     async cancelJobs(jobIds) {
+        const response = await this.client.fetchApi("/api/jobs/cancel", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ job_ids: jobIds })
+        });
+        if (response.status === 404 || response.status === 405) {
+            return this.cancelPendingQueueItems(jobIds);
+        }
+        if (!response.ok) {
+            const error = await response.json().catch(() => ({ error: "Unknown error" }));
+            throw new Error(`Failed to cancel jobs: ${extractApiErrorMessage(error, response.statusText)}`);
+        }
+        const body = (await response.json().catch(() => ({ cancelled: true })));
+        const cancelled = typeof body.cancelled === "boolean" ? body.cancelled : true;
+        return {
+            ...body,
+            cancelled,
+            deleted: Array.isArray(body.deleted) ? body.deleted : cancelled ? jobIds : []
+        };
+    }
+    async cancelPendingQueueItems(jobIds) {
         const response = await this.client.fetchApi("/api/queue", {
             method: "POST",
             headers: {
@@ -225,9 +228,9 @@ export class JobsFeature extends FeatureBase {
         });
         if (!response.ok) {
             const error = await response.json().catch(() => ({ error: "Unknown error" }));
-            throw new Error(`Failed to cancel jobs: ${error.error || error.message || response.statusText}`);
+            throw new Error(`Failed to cancel jobs: ${extractApiErrorMessage(error, response.statusText)}`);
         }
-        return response.json().catch(() => ({ deleted: jobIds }));
+        return (await response.json().catch(() => ({ deleted: jobIds })));
     }
     /**
      * Clear all pending jobs from the queue.
@@ -242,9 +245,9 @@ export class JobsFeature extends FeatureBase {
         });
         if (!response.ok) {
             const error = await response.json().catch(() => ({ error: "Unknown error" }));
-            throw new Error(`Failed to clear pending jobs: ${error.error || error.message || response.statusText}`);
+            throw new Error(`Failed to clear pending jobs: ${extractApiErrorMessage(error, response.statusText)}`);
         }
-        return response.json().catch(() => ({ cleared: true }));
+        return (await response.json().catch(() => ({ cleared: true })));
     }
     /**
      * Interrupt currently running jobs for the authenticated user/session.
@@ -255,14 +258,11 @@ export class JobsFeature extends FeatureBase {
         });
         if (!response.ok) {
             const error = await response.json().catch(() => ({ error: "Unknown error" }));
-            throw new Error(`Failed to interrupt running jobs: ${error.error || error.message || response.statusText}`);
+            throw new Error(`Failed to interrupt running jobs: ${extractApiErrorMessage(error, response.statusText)}`);
         }
     }
     /**
      * Calculate execution duration for a completed job.
-     *
-     * @param job - The job to calculate duration for
-     * @returns Duration in milliseconds, or null if times are not available
      */
     getExecutionDuration(job) {
         if (job.execution_start_time !== undefined && job.execution_end_time !== undefined) {

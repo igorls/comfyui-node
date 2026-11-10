@@ -18,11 +18,10 @@
     "noUnusedLocals": true,
     "noUnusedParameters": false,
     "esModuleInterop": true,
-    "baseUrl": ".",
     "paths": {
-      "src/*": ["src/*"]
+      "src/*": ["./src/*"]
     },
-    "typeRoots": ["./node_modules/@types"],
+    "types": ["node", "bun", "jest"],
     "composite": true,
     "noEmit": false,
     "incremental": true,

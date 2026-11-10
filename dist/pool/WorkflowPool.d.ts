@@ -136,31 +136,18 @@ export interface WorkflowPoolOpts {
     /**
      * Enable automatic profiling of workflow execution.
      *
-     * When enabled, captures detailed per-node execution metrics including:
-     * - Node execution timing (start, end, duration)
-     * - Progress events for long-running nodes
-     * - Cached vs executed nodes
-     * - Execution order and dependencies
-     *
-     * Profile stats are attached to `JobRecord.profileStats` and included
-     * in `job:completed` event details.
-     *
      * @default false
-     * @example
-     * ```ts
-     * const pool = new WorkflowPool(clients, {
-     *   enableProfiling: true
-     * });
-     *
-     * pool.on('job:completed', (event) => {
-     *   const stats = event.detail.job.profileStats;
-     *   console.log(`Total: ${stats.totalDuration}ms`);
-     *   console.log(`Slowest nodes:`, stats.summary.slowestNodes);
-     * });
-     * ```
      * @since 1.5.0
      */
     enableProfiling?: boolean;
+    /**
+     * Maximum number of terminal (`completed` / `failed` / `cancelled`) job records
+     * retained in memory (`jobStore`). Set to `0` to retain all terminal jobs indefinitely.
+     *
+     * @default 1000
+     * @since 1.12.0
+     */
+    completedJobRetention?: number;
 }
 export declare class WorkflowPool extends TypedEventTarget<WorkflowPoolEventMap> {
     private queue;
@@ -193,6 +180,7 @@ export declare class WorkflowPool extends TypedEventTarget<WorkflowPoolEventMap>
     private applyAutoSeed;
     private rememberJobFailure;
     private clearJobFailures;
+    private evictCompletedJobs;
     private collectFailureReasons;
     private addPermanentExclusion;
     private hasRetryPath;

@@ -174,9 +174,12 @@ export class PromptBuilder<I extends string, O extends string, T extends NodeDat
       /**
        * Handle encode path if needed, use for load models path
        */
-      if (encodeOs === OSType.NT && typeof valueToSet === "string") {
+      if ((encodeOs === OSType.NT || encodeOs === OSType.WIN32) && typeof valueToSet === "string") {
         valueToSet = encodeNTPath(valueToSet) as typeof valueToSet;
-      } else if (encodeOs === OSType.POSIX && typeof valueToSet === "string") {
+      } else if (
+        (encodeOs === OSType.POSIX || encodeOs === OSType.LINUX || encodeOs === OSType.DARWIN) &&
+        typeof valueToSet === "string"
+      ) {
         valueToSet = encodePosixPath(valueToSet) as typeof valueToSet;
       }
 
@@ -224,9 +227,12 @@ export class PromptBuilder<I extends string, O extends string, T extends NodeDat
       /**
        * Handle encode path if needed, use for load models path
        */
-      if (encodeOs === OSType.NT && typeof valueToSet === "string") {
+      if ((encodeOs === OSType.NT || encodeOs === OSType.WIN32) && typeof valueToSet === "string") {
         valueToSet = encodeNTPath(valueToSet) as typeof valueToSet;
-      } else if (encodeOs === OSType.POSIX && typeof valueToSet === "string") {
+      } else if (
+        (encodeOs === OSType.POSIX || encodeOs === OSType.LINUX || encodeOs === OSType.DARWIN) &&
+        typeof valueToSet === "string"
+      ) {
         valueToSet = encodePosixPath(valueToSet) as typeof valueToSet;
       }
 

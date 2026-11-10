@@ -1,5 +1,6 @@
 import fs from "fs/promises";
 import path from "path";
+import { extractComboOptions } from "../features/node.js";
 import { hashWorkflow } from "../pool/utils/hash.js";
 import { WorkflowMetadata, WorkflowSlotInfo, WorkflowValidationResult } from "./schemas.js";
 
@@ -815,9 +816,9 @@ export class WorkflowCatalog {
             }
           }
         }
-        // Case B: Enum / model file selection validation
-        else if (inputSpec && Array.isArray(inputSpec) && Array.isArray(inputSpec[0]) && typeof inputValue === "string") {
-          const validOptions = inputSpec[0];
+        // Case B: Enum / V1 or V3 COMBO model file selection validation
+        else if (inputSpec && Array.isArray(inputSpec) && typeof inputValue === "string") {
+          const validOptions = extractComboOptions(inputSpec);
           if (validOptions.length > 0 && !validOptions.includes(inputValue)) {
             warnings.push(
               `Node '${nodeId}' (${classType}) input '${inputKey}' value '${inputValue}' is not in the server's list of installed options (${validOptions.slice(0, 5).join(", ")}${validOptions.length > 5 ? ` +${validOptions.length - 5} more` : ""}).`

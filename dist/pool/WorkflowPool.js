@@ -161,6 +161,7 @@ export class WorkflowPool extends TypedEventTarget {
                 record.completedAt = Date.now();
                 this.clearJobFailures(jobId);
                 this.dispatchEvent(new CustomEvent("job:cancelled", { detail: { job: record } }));
+                this.evictCompletedJobs();
                 return true;
             }
         }
@@ -171,6 +172,7 @@ export class WorkflowPool extends TypedEventTarget {
             record.completedAt = Date.now();
             this.clearJobFailures(jobId);
             this.dispatchEvent(new CustomEvent("job:cancelled", { detail: { job: record } }));
+            this.evictCompletedJobs();
             return true;
         }
         return false;
@@ -225,10 +227,12 @@ export class WorkflowPool extends TypedEventTarget {
             const inputs = nodeValue.inputs;
             if (!inputs || typeof inputs !== "object")
                 continue;
-            if (typeof inputs.seed === "number" && inputs.seed === -1) {
-                const val = Math.floor(Math.random() * 2_147_483_647);
-                inputs.seed = val;
-                autoSeeds[nodeId] = val;
+            for (const seedField of ["seed", "noise_seed"]) {
+                if (typeof inputs[seedField] === "number" && inputs[seedField] === -1) {
+                    const val = Math.floor(Math.random() * 2_147_483_647);
+                    inputs[seedField] = val;
+                    autoSeeds[nodeId] = val;
+                }
             }
         }
         return autoSeeds;
@@ -243,6 +247,25 @@ export class WorkflowPool extends TypedEventTarget {
     }
     clearJobFailures(jobId) {
         this.jobFailureAnalysis.delete(jobId);
+    }
+    evictCompletedJobs() {
+        const retention = this.opts.completedJobRetention ?? 1000;
+        if (retention <= 0)
+            return;
+        const terminalIds = [];
+        for (const [id, rec] of this.jobStore.entries()) {
+            if (rec.status === "completed" || rec.status === "failed" || rec.status === "cancelled") {
+                terminalIds.push(id);
+            }
+        }
+        const excess = terminalIds.length - retention;
+        for (let i = 0; i < excess; i++) {
+            const evictId = terminalIds[i];
+            if (evictId !== undefined) {
+                this.jobStore.delete(evictId);
+                this.jobFailureAnalysis.delete(evictId);
+            }
+        }
     }
     collectFailureReasons(jobId) {
         const map = this.jobFailureAnalysis.get(jobId);
@@ -478,11 +501,14 @@ export class WorkflowPool extends TypedEventTarget {
             }
         }
         wfInstance.inferDefaultOutputs?.();
-        // Use stored metadata if available (from Workflow instance), otherwise extract from recreated instance
-        const outputNodeIds = reservation.payload.workflowMeta?.outputNodeIds ??
-            wfInstance.outputNodeIds ??
-            job.options.includeOutputs ??
-            [];
+        // Use stored explicit metadata if non-empty, otherwise fall back to inferred outputs on wfInstance
+        const explicitMetaOutputs = reservation.payload.workflowMeta?.outputNodeIds;
+        const inferredOutputs = wfInstance.outputNodeIds;
+        const outputNodeIds = explicitMetaOutputs?.length
+            ? explicitMetaOutputs
+            : inferredOutputs?.length
+                ? inferredOutputs
+                : job.options.includeOutputs ?? [];
         const outputAliases = reservation.payload.workflowMeta?.outputAliases ?? wfInstance.outputAliases ?? {};
         let promptBuilder = new PromptBuilder(wfInstance.json, wfInstance.inputPaths ?? [], outputNodeIds);
         for (const nodeId of outputNodeIds) {
@@ -727,6 +753,7 @@ export class WorkflowPool extends TypedEventTarget {
             }
             completionError = undefined;
             this.dispatchEvent(new CustomEvent("job:completed", { detail: { job } }));
+            this.evictCompletedJobs();
             safeRelease({ success: true });
             resolveCompletion?.();
         });
@@ -844,6 +871,7 @@ export class WorkflowPool extends TypedEventTarget {
                 job.lastError = finalError;
                 await this.queue.discard(reservation.reservationId, finalError);
                 this.clearJobFailures(job.jobId);
+                this.evictCompletedJobs();
             }
         }
         finally {

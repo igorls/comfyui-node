@@ -73,7 +73,7 @@ export declare class RecipeCatalog {
             id: string;
             name: string;
             description: string;
-            category: "video" | "audio" | "image" | "3d";
+            category: "3d" | "audio" | "image" | "video";
             distilled: boolean;
             isRunnable: boolean;
             resolvedModels: {

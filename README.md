@@ -6,7 +6,7 @@
 ![Type Coverage](https://img.shields.io/badge/type--coverage-95%25-brightgreen?style=flat-square)
 ![Node Version](https://img.shields.io/badge/node-%3E%3D22-brightgreen?style=flat-square)
 
-TypeScript SDK for interacting with the [ComfyUI](https://github.com/comfyanonymous/ComfyUI) API – focused on workflow construction, prompt execution orchestration, multi-instance scheduling and extension integration. It also ships a local [MCP](https://modelcontextprotocol.io) server, so coding agents such as Claude Code, Codex and Cursor can build, run and review ComfyUI workflows.
+TypeScript SDK for interacting with the [ComfyUI](https://github.com/Comfy-Org/ComfyUI) API – focused on workflow construction, prompt execution orchestration, multi-instance scheduling and extension integration. It also ships a local [MCP](https://modelcontextprotocol.io) server, so coding agents such as Claude Code, Codex and Cursor can build, run and review ComfyUI workflows.
 
 ## Features
 
@@ -281,6 +281,7 @@ const results = await pool.waitForJobCompletion(jobId);
 
 ## What's New
 
+- **v1.12** – ComfyUI v0.44 compatibility (V3 `COMBO` node schemas, state-agnostic `/api/jobs` cancellation, updated Assets API & tags/seed/prune helpers, `/models`, `/view_metadata`, `/v2/userdata`, subgraphs, node replacements & workflow templates), WebSocket reconnect & `feature_flags` handshake fixes, bounded retention in `WorkflowPool` & MCP, zero-copy binary preview decoding, and TypeScript 7 build support.
 - **v1.11** – Bundled MCP server for coding agents (see [above](#mcp-server-for-coding-agents)). 1.11.1 makes the server exit when its host closes it and report its real version.
 - **v1.10.1** – The event WebSocket now recovers from every ComfyUI restart, not just the first, and detects connections that silently died (unanswered heartbeat pings).
 - **v1.10** – `MultiWorkflowPool.submitToVariants()` for heterogeneous clusters, per-job `maxAttempts`, bounded job-state retention, and a structural workflow hash.
@@ -428,4 +429,4 @@ MIT – see [LICENSE](./LICENSE)
 
 - **npm:** [comfyui-node](https://www.npmjs.com/package/comfyui-node)
 - **GitHub:** [igorls/comfyui-node](https://github.com/igorls/comfyui-node)
-- **ComfyUI:** [comfyanonymous/ComfyUI](https://github.com/comfyanonymous/ComfyUI)
+- **ComfyUI:** [Comfy-Org/ComfyUI](https://github.com/Comfy-Org/ComfyUI)

@@ -18,8 +18,10 @@ export function classifyFailure(error) {
                     // Check for common model/file input names
                     if (details.includes("ckpt_name") || details.includes("lora_name") ||
                         details.includes("model_name") || details.includes("vae_name") ||
+                        details.includes("unet_name") || details.includes("clip_name") ||
                         details.includes("embedding_name") || details.includes("controlnet") ||
                         details.includes(".safetensors") || details.includes(".ckpt") ||
+                        details.includes(".gguf") || details.includes(".sft") || details.includes(".onnx") ||
                         details.includes(".pt") || details.includes(".pth")) {
                         return { type: 'workflow_incompatibility', message: `Missing model file: ${details}` };
                     }

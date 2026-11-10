@@ -26,7 +26,7 @@ export class MultiWorkflowPool {
   // Pool configuration
   public options: Required<MultiWorkflowPoolOptions>;
 
-  monitoringInterval?: Timer;
+  monitoringInterval?: ReturnType<typeof setInterval>;
 
   constructor(options?: MultiWorkflowPoolOptions) {
     this.options = {
@@ -61,7 +61,7 @@ export class MultiWorkflowPool {
     for (const client of this.clientRegistry.clients.values()) {
       connectionPromises.push(
         new Promise<void>(async (resolve, reject) => {
-          let timeout: Timer | null = setTimeout(() => {
+          let timeout: ReturnType<typeof setTimeout> | null = setTimeout(() => {
             client.api.abortReconnect();
             reject(new Error(`Connection to client ${client.url} timed out`));
           }, this.options.connectionTimeoutMs);

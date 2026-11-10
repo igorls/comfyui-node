@@ -5,27 +5,12 @@ import { FeatureBase } from "./base.js";
  * Jobs API feature for unified job management (ComfyUI v0.6.0+).
  *
  * Provides access to the unified `/api/jobs` endpoints which offer:
- * - Consistent job representation across all states (pending, in_progress, completed, failed)
+ * - Consistent job representation across all states (pending, in_progress, completed, failed, cancelled)
+ * - State-agnostic atomic cancellation (`/api/jobs/{id}/cancel` and `/api/jobs/cancel`)
  * - Filtering by status and workflow ID
  * - Sorting by creation time or execution duration
  * - Pagination support
  * - Summary fields for efficient list views
- *
- * @example
- * ```typescript
- * const api = new ComfyApi("http://localhost:8188");
- * await api.init();
- *
- * // List recent completed jobs
- * const { jobs, pagination } = await api.ext.jobs.getJobs({
- *   status: JobStatus.COMPLETED,
- *   limit: 10,
- *   sort_order: "desc"
- * });
- *
- * // Get specific job details
- * const job = await api.ext.jobs.getJob("prompt-id-here");
- * ```
  *
  * @since ComfyUI v0.6.0
  */
@@ -33,112 +18,64 @@ export declare class JobsFeature extends FeatureBase {
     constructor(client: ComfyApi);
     /**
      * Check if the Jobs API is supported by the connected ComfyUI server.
-     * The Jobs API was introduced in ComfyUI v0.6.0.
-     *
-     * @returns Promise resolving to true if supported, false otherwise
      */
     checkSupported(): Promise<boolean>;
     /**
      * List all jobs with optional filtering, sorting, and pagination.
-     *
-     * @param options - Query options for filtering and pagination
-     * @returns Promise resolving to jobs list with pagination info
-     *
-     * @example
-     * ```typescript
-     * // Get all pending and in-progress jobs
-     * const { jobs } = await api.ext.jobs.getJobs({
-     *   status: [JobStatus.PENDING, JobStatus.IN_PROGRESS]
-     * });
-     *
-     * // Get paginated completed jobs sorted by execution time
-     * const { jobs, pagination } = await api.ext.jobs.getJobs({
-     *   status: JobStatus.COMPLETED,
-     *   sort_by: "execution_duration",
-     *   sort_order: "desc",
-     *   limit: 20,
-     *   offset: 0
-     * });
-     *
-     * // Iterate through pages
-     * while (pagination.has_more) {
-     *   const next = await api.ext.jobs.getJobs({
-     *     limit: 20,
-     *     offset: pagination.offset + jobs.length
-     *   });
-     *   // process next.jobs...
-     * }
-     * ```
      */
     getJobs(options?: JobsListOptions): Promise<JobsListResponse>;
     /**
-     * Get a lightweight status record for a job.
-     *
-     * This maps to `/api/job/{job_id}/status`, which is useful for polling
-     * without fetching full workflow and output payloads.
+     * Alias for `getJobs` matching `listAssets` / `listUserData` naming conventions.
+     */
+    listJobs(options?: JobsListOptions): Promise<JobsListResponse>;
+    /**
+     * Get a lightweight status record for a job (`/api/job/{job_id}/status`).
      */
     getJobStatus(jobId: string): Promise<JobStatusResponse | null>;
     /**
      * Get a single job by its ID with full details including outputs.
-     *
-     * @param jobId - The job/prompt ID to retrieve
-     * @returns Promise resolving to the job details, or null if not found
-     *
-     * @example
-     * ```typescript
-     * const job = await api.ext.jobs.getJob("abc-123-def");
-     * if (job) {
-     *   console.log(`Job ${job.id}: ${job.status}`);
-     *   if (job.status === JobStatus.COMPLETED) {
-     *     console.log(`Outputs: ${job.outputs_count}`);
-     *     console.log(`Duration: ${job.execution_end_time - job.execution_start_time}ms`);
-     *   }
-     * }
-     * ```
      */
     getJob(jobId: string): Promise<Job | null>;
     /**
      * Get jobs filtered by a specific status.
-     * Convenience method that wraps getJobs().
-     *
-     * @param status - The status to filter by
-     * @param limit - Maximum number of jobs to return (default 100)
-     * @returns Promise resolving to array of jobs
      */
     getJobsByStatus(status: JobStatus, limit?: number): Promise<Job[]>;
     /**
      * Get currently running jobs.
-     * Convenience method for getJobsByStatus(JobStatus.IN_PROGRESS).
      */
     getRunningJobs(): Promise<Job[]>;
     /**
      * Get pending (queued) jobs.
-     * Convenience method for getJobsByStatus(JobStatus.PENDING).
      */
     getPendingJobs(): Promise<Job[]>;
     /**
      * Get recently completed jobs.
-     *
-     * @param limit - Maximum number of jobs to return (default 20)
      */
     getCompletedJobs(limit?: number): Promise<Job[]>;
     /**
      * Get recently failed jobs.
-     *
-     * @param limit - Maximum number of jobs to return (default 20)
      */
     getFailedJobs(limit?: number): Promise<Job[]>;
     /**
-     * Cancel a pending job by ID.
+     * Get recently cancelled jobs.
+     */
+    getCancelledJobs(limit?: number): Promise<Job[]>;
+    /**
+     * Cancel a single job by ID regardless of state (running or pending).
      *
-     * Comfy Cloud exposes pending cancellation through `/api/queue` with a
-     * `delete` array. Running jobs still require interrupt semantics.
+     * Uses ComfyUI v0.40+ state-agnostic `POST /api/jobs/{job_id}/cancel` first,
+     * and falls back to `POST /api/queue` (`{ delete: [jobId] }`) when talking to
+     * older servers or Comfy Cloud deployments that return 404/405.
      */
     cancelJob(jobId: string): Promise<QueueManageResponse>;
     /**
-     * Cancel one or more pending jobs by ID.
+     * Cancel a batch of jobs by ID regardless of state (running or pending).
+     *
+     * Uses `POST /api/jobs/cancel` (`{ job_ids }`) when supported, falling back
+     * to `POST /api/queue` (`{ delete: jobIds }`) on 404/405.
      */
     cancelJobs(jobIds: string[]): Promise<QueueManageResponse>;
+    private cancelPendingQueueItems;
     /**
      * Clear all pending jobs from the queue.
      */
@@ -149,9 +86,6 @@ export declare class JobsFeature extends FeatureBase {
     interruptRunningJobs(): Promise<void>;
     /**
      * Calculate execution duration for a completed job.
-     *
-     * @param job - The job to calculate duration for
-     * @returns Duration in milliseconds, or null if times are not available
      */
     getExecutionDuration(job: Job): number | null;
 }

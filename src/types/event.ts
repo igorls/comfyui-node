@@ -23,7 +23,7 @@ export type TEventStatus = {
   /**
    * Session ID
    */
-  sid: string;
+  sid?: string;
 };
 
 /**
@@ -34,6 +34,14 @@ export type TExecution = {
    * The prompt ID
    */
   prompt_id: string;
+  /**
+   * Server epoch timestamp in milliseconds when present
+   */
+  timestamp?: number;
+  /**
+   * Optional workflow ID echoed when workflow_metadata is attached
+   */
+  workflow_id?: string;
 };
 
 /**
@@ -94,8 +102,12 @@ export type TNotification = Partial<TExecution> & {
 };
 
 export interface TProgressStateNode {
+  value?: number;
+  max?: number;
+  state?: "pending" | "running" | "finished" | "error" | string;
   node_id?: string;
   display_node_id?: string;
+  parent_node_id?: string | null;
   real_node_id?: string;
   prompt_id?: string;
   class_type?: string;
@@ -158,7 +170,7 @@ export type TExecutionError = TExecution & {
   /**
    * Outputs captured at the failing node, when available
    */
-  current_outputs?: Record<string, unknown>;
+  current_outputs?: Record<string, unknown> | string[];
 };
 
 /**
@@ -188,6 +200,8 @@ export type ComfyApiEventKey =
   | "connection_error"
   | "auth_success"
   | "status"
+  | "feature_flags"
+  | "asset_export"
   | "progress"
   | "progress_state"
   | "notification"
@@ -252,6 +266,14 @@ export type TComfyAPIEventMap = {
    * Status update event
    */
   status: CustomEvent<TEventStatus>;
+  /**
+   * Server feature flags negotiated over WebSocket
+   */
+  feature_flags: CustomEvent<Record<string, unknown>>;
+  /**
+   * Asset export task progress/completion event
+   */
+  asset_export: CustomEvent<Record<string, unknown>>;
   /**
    * Disconnected event
    */

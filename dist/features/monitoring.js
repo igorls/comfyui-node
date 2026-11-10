@@ -125,7 +125,7 @@ export class MonitoringFeature extends AbstractFeature {
     }
     off(type, callback, options) {
         this.removeEventListener(type, callback, options);
-        this.listeners = this.listeners.filter((listener) => listener.event !== type && listener.handler !== callback);
+        this.listeners = this.listeners.filter((listener) => !(listener.event === type && listener.handler === callback));
     }
     /**
      * Gets the monitor data.

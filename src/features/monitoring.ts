@@ -164,7 +164,7 @@ export class MonitoringFeature extends AbstractFeature {
     options?: EventListenerOptions | boolean
   ): void {
     this.removeEventListener(type, callback as any, options);
-    this.listeners = this.listeners.filter((listener) => listener.event !== type && listener.handler !== callback);
+    this.listeners = this.listeners.filter((listener) => !(listener.event === type && listener.handler === callback));
   }
 
   /**

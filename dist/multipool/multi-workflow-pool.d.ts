@@ -13,7 +13,7 @@ export declare class MultiWorkflowPool {
     private jobRegistry;
     queues: Map<string, JobQueueProcessor>;
     options: Required<MultiWorkflowPoolOptions>;
-    monitoringInterval?: Timer;
+    monitoringInterval?: ReturnType<typeof setInterval>;
     constructor(options?: MultiWorkflowPoolOptions);
     init(): Promise<void>;
     shutdown(): Promise<void>;

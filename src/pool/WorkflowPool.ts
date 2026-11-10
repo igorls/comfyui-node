@@ -156,31 +156,19 @@ export interface WorkflowPoolOpts {
   /**
    * Enable automatic profiling of workflow execution.
    *
-   * When enabled, captures detailed per-node execution metrics including:
-   * - Node execution timing (start, end, duration)
-   * - Progress events for long-running nodes
-   * - Cached vs executed nodes
-   * - Execution order and dependencies
-   *
-   * Profile stats are attached to `JobRecord.profileStats` and included
-   * in `job:completed` event details.
-   *
    * @default false
-   * @example
-   * ```ts
-   * const pool = new WorkflowPool(clients, {
-   *   enableProfiling: true
-   * });
-   *
-   * pool.on('job:completed', (event) => {
-   *   const stats = event.detail.job.profileStats;
-   *   console.log(`Total: ${stats.totalDuration}ms`);
-   *   console.log(`Slowest nodes:`, stats.summary.slowestNodes);
-   * });
-   * ```
    * @since 1.5.0
    */
   enableProfiling?: boolean;
+
+  /**
+   * Maximum number of terminal (`completed` / `failed` / `cancelled`) job records
+   * retained in memory (`jobStore`). Set to `0` to retain all terminal jobs indefinitely.
+   *
+   * @default 1000
+   * @since 1.12.0
+   */
+  completedJobRetention?: number;
 }
 
 interface ActiveJobContext {
@@ -359,6 +347,7 @@ export class WorkflowPool extends TypedEventTarget<WorkflowPoolEventMap> {
         record.completedAt = Date.now();
         this.clearJobFailures(jobId);
         this.dispatchEvent(new CustomEvent("job:cancelled", { detail: { job: record } }));
+        this.evictCompletedJobs();
         return true;
       }
     }
@@ -369,6 +358,7 @@ export class WorkflowPool extends TypedEventTarget<WorkflowPoolEventMap> {
       record.completedAt = Date.now();
       this.clearJobFailures(jobId);
       this.dispatchEvent(new CustomEvent("job:cancelled", { detail: { job: record } }));
+      this.evictCompletedJobs();
       return true;
     }
     return false;
@@ -427,10 +417,12 @@ export class WorkflowPool extends TypedEventTarget<WorkflowPoolEventMap> {
       if (!nodeValue || typeof nodeValue !== "object") continue;
       const inputs = (nodeValue as any).inputs;
       if (!inputs || typeof inputs !== "object") continue;
-      if (typeof inputs.seed === "number" && inputs.seed === -1) {
-        const val = Math.floor(Math.random() * 2_147_483_647);
-        inputs.seed = val;
-        autoSeeds[nodeId] = val;
+      for (const seedField of ["seed", "noise_seed"] as const) {
+        if (typeof inputs[seedField] === "number" && inputs[seedField] === -1) {
+          const val = Math.floor(Math.random() * 2_147_483_647);
+          inputs[seedField] = val;
+          autoSeeds[nodeId] = val;
+        }
       }
     }
     return autoSeeds;
@@ -447,6 +439,27 @@ export class WorkflowPool extends TypedEventTarget<WorkflowPoolEventMap> {
 
   private clearJobFailures(jobId: JobId) {
     this.jobFailureAnalysis.delete(jobId);
+  }
+
+  private evictCompletedJobs() {
+    const retention = this.opts.completedJobRetention ?? 1000;
+    if (retention <= 0) return;
+
+    const terminalIds: JobId[] = [];
+    for (const [id, rec] of this.jobStore.entries()) {
+      if (rec.status === "completed" || rec.status === "failed" || rec.status === "cancelled") {
+        terminalIds.push(id);
+      }
+    }
+
+    const excess = terminalIds.length - retention;
+    for (let i = 0; i < excess; i++) {
+      const evictId = terminalIds[i];
+      if (evictId !== undefined) {
+        this.jobStore.delete(evictId);
+        this.jobFailureAnalysis.delete(evictId);
+      }
+    }
   }
 
   private collectFailureReasons(jobId: JobId): Record<string, string | undefined> {
@@ -726,12 +739,14 @@ export class WorkflowPool extends TypedEventTarget<WorkflowPoolEventMap> {
     }
     (wfInstance as any).inferDefaultOutputs?.();
 
-    // Use stored metadata if available (from Workflow instance), otherwise extract from recreated instance
-    const outputNodeIds: string[] =
-      reservation.payload.workflowMeta?.outputNodeIds ??
-      (wfInstance as any).outputNodeIds ??
-      job.options.includeOutputs ??
-      [];
+    // Use stored explicit metadata if non-empty, otherwise fall back to inferred outputs on wfInstance
+    const explicitMetaOutputs = reservation.payload.workflowMeta?.outputNodeIds;
+    const inferredOutputs = (wfInstance as any).outputNodeIds as string[] | undefined;
+    const outputNodeIds: string[] = explicitMetaOutputs?.length
+      ? explicitMetaOutputs
+      : inferredOutputs?.length
+        ? inferredOutputs
+        : job.options.includeOutputs ?? [];
     const outputAliases: Record<string, string> =
       reservation.payload.workflowMeta?.outputAliases ?? (wfInstance as any).outputAliases ?? {};
 
@@ -1023,6 +1038,7 @@ export class WorkflowPool extends TypedEventTarget<WorkflowPoolEventMap> {
 
       completionError = undefined;
       this.dispatchEvent(new CustomEvent("job:completed", { detail: { job } }));
+      this.evictCompletedJobs();
       safeRelease({ success: true });
       resolveCompletion?.();
     });
@@ -1158,6 +1174,7 @@ export class WorkflowPool extends TypedEventTarget<WorkflowPoolEventMap> {
         job.lastError = finalError;
         await this.queue.discard(reservation.reservationId, finalError);
         this.clearJobFailures(job.jobId);
+        this.evictCompletedJobs();
       }
     } finally {
       this.activeJobs.delete(job.jobId);

@@ -1,4 +1,25 @@
 import { FeatureBase } from "./base.js";
+function buildViewParams(imageInfo, viewOptions) {
+    const params = new URLSearchParams({
+        filename: imageInfo.filename,
+        type: imageInfo.type,
+        subfolder: imageInfo.subfolder ?? ""
+    });
+    if (viewOptions?.preview) {
+        if (typeof viewOptions.preview === "string") {
+            params.set("preview", viewOptions.preview);
+        }
+        else {
+            const fmt = viewOptions.preview.format ?? "webp";
+            const quality = viewOptions.preview.quality;
+            params.set("preview", quality !== undefined ? `${fmt};${quality}` : fmt);
+        }
+    }
+    if (viewOptions?.channel) {
+        params.set("channel", viewOptions.channel);
+    }
+    return params;
+}
 /** File upload helpers and userdata file operations. */
 export class FileFeature extends FeatureBase {
     constructor(client) {
@@ -8,7 +29,7 @@ export class FileFeature extends FeatureBase {
      * Uploads an image file to the server.
      * @param file - The image file to upload.
      * @param fileName - The name of the image file.
-     * @param override - Optional. Specifies whether to override an existing file with the same name. Default is true.
+     * @param config - Optional upload configuration (`override`, `subfolder`, `type`).
      * @returns A Promise that resolves to an object containing the image information and the URL of the uploaded image,
      *          or false if the upload fails.
      */
@@ -26,12 +47,12 @@ export class FileFeature extends FeatureBase {
                 method: "POST",
                 body: formData
             });
-            const imgInfo = await response.json();
+            const imgInfo = (await response.json());
             const mapped = {
                 ...imgInfo,
-                filename: imgInfo.filename ?? imgInfo.name,
-                subfolder: imgInfo.subfolder ?? config?.subfolder ?? "",
-                type: imgInfo.type ?? config?.type ?? "input"
+                filename: String(imgInfo.filename ?? imgInfo.name ?? fileName),
+                subfolder: String(imgInfo.subfolder ?? config?.subfolder ?? ""),
+                type: String(imgInfo.type ?? config?.type ?? "input")
             };
             if (!response.ok) {
                 return false;
@@ -41,7 +62,7 @@ export class FileFeature extends FeatureBase {
                 url: this.getPathImage(mapped)
             };
         }
-        catch (e) {
+        catch {
             return false;
         }
     }
@@ -65,44 +86,37 @@ export class FileFeature extends FeatureBase {
             if (!response.ok) {
                 return false;
             }
-            const imgInfo = await response.json();
+            const imgInfo = (await response.json());
             const mapped = {
                 ...imgInfo,
-                filename: imgInfo.filename ?? imgInfo.name,
-                subfolder: imgInfo.subfolder ?? originalRef.subfolder ?? "",
-                type: imgInfo.type ?? originalRef.type ?? "input"
+                filename: String(imgInfo.filename ?? imgInfo.name ?? "mask.png"),
+                subfolder: String(imgInfo.subfolder ?? originalRef.subfolder ?? ""),
+                type: String(imgInfo.type ?? originalRef.type ?? "input")
             };
             return {
                 info: mapped,
                 url: this.getPathImage(mapped)
             };
         }
-        catch (error) {
+        catch {
             return false;
         }
     }
     /**
      * Returns the path to an image based on the provided image information.
-     * @param imageInfo - The information of the image.
+     * @param imageInfo - The information of the image (supports `blake3:...` asset hashes on ComfyUI v0.44+).
+     * @param viewOptions - Optional `/view` parameters (`preview`, `channel`).
      * @returns The path to the image.
      */
-    getPathImage(imageInfo) {
-        const params = new URLSearchParams({
-            filename: imageInfo.filename,
-            type: imageInfo.type,
-            subfolder: imageInfo.subfolder ?? ""
-        });
+    getPathImage(imageInfo, viewOptions) {
+        const params = buildViewParams(imageInfo, viewOptions);
         return this.client.apiURL(`/view?${params}`);
     }
     /**
-     * Get blob of image based on the provided image information. Use when the server have credential.
+     * Get blob of image based on the provided image information. Use when the server has credentials.
      */
-    async getImage(imageInfo) {
-        const params = new URLSearchParams({
-            filename: imageInfo.filename,
-            type: imageInfo.type,
-            subfolder: imageInfo.subfolder ?? ""
-        });
+    async getImage(imageInfo, viewOptions) {
+        const params = buildViewParams(imageInfo, viewOptions);
         return this.client.fetchApi(`/view?${params}`).then((res) => res.blob());
     }
     /**
@@ -117,19 +131,27 @@ export class FileFeature extends FeatureBase {
      * Stores a user data file for the current user.
      * @param {string} file The name of the userdata file to save.
      * @param {unknown} data The data to save to the file.
-     * @param {RequestInit & { overwrite?: boolean, stringify?: boolean, throwOnError?: boolean }} [options] Additional options for storing the file.
+     * @param {RequestInit & { overwrite?: boolean, fullInfo?: boolean, stringify?: boolean, throwOnError?: boolean }} [options] Additional options for storing the file.
      * @returns {Promise<Response>}
      */
     async storeUserData(file, data, options = { overwrite: true, stringify: true, throwOnError: true }) {
-        const response = await this.client.fetchApi(`/userdata/${encodeURIComponent(file)}?overwrite=${options.overwrite}`, {
+        const { overwrite = true, fullInfo, stringify = true, throwOnError = true, headers: callerHeaders, ...restOptions } = options;
+        const params = new URLSearchParams({
+            overwrite: String(overwrite)
+        });
+        if (fullInfo !== undefined) {
+            params.set("full_info", String(fullInfo));
+        }
+        const response = await this.client.fetchApi(`/userdata/${encodeURIComponent(file)}?${params}`, {
+            ...restOptions,
             method: "POST",
             headers: {
-                "Content-Type": options.stringify ? "application/json" : "application/octet-stream"
+                "Content-Type": stringify ? "application/json" : "application/octet-stream",
+                ...(callerHeaders ?? {})
             },
-            body: options.stringify ? JSON.stringify(data) : data,
-            ...options
+            body: stringify ? JSON.stringify(data) : data
         });
-        if (response.status !== 200 && options.throwOnError !== false) {
+        if (response.status !== 200 && throwOnError !== false) {
             throw new Error(`Error storing user data file '${file}': ${response.status} ${response.statusText}`);
         }
         return response;
@@ -151,31 +173,50 @@ export class FileFeature extends FeatureBase {
      * Moves a user data file for the current user.
      * @param {string} source The userdata file to move.
      * @param {string} dest The destination for the file.
-     * @param {RequestInit & { overwrite?: boolean }} [options] Additional options for moving the file.
+     * @param {RequestInit & { overwrite?: boolean, fullInfo?: boolean }} [options] Additional options for moving the file.
      * @returns {Promise<Response>}
      */
     async moveUserData(source, dest, options = { overwrite: false }) {
-        return this.client.fetchApi(`/userdata/${encodeURIComponent(source)}/move/${encodeURIComponent(dest)}?overwrite=${options.overwrite}`, {
+        const params = new URLSearchParams({
+            overwrite: String(options.overwrite ?? false)
+        });
+        if (options.fullInfo !== undefined) {
+            params.set("full_info", String(options.fullInfo));
+        }
+        return this.client.fetchApi(`/userdata/${encodeURIComponent(source)}/move/${encodeURIComponent(dest)}?${params}`, {
             method: "POST"
         });
     }
-    /**
-     * Lists user data files for the current user.
-     * @param {string} dir The directory in which to list files.
-     * @param {boolean} [recurse] If the listing should be recursive.
-     * @param {boolean} [split] If the paths should be split based on the OS path separator.
-     * @returns {Promise<string[]>} The list of files.
-     */
-    async listUserData(dir, recurse, split) {
-        const response = await this.client.fetchApi(`/userdata?${new URLSearchParams({
-            dir,
+    async listUserData(dir, recurse, split, fullInfo) {
+        const resolvedFullInfo = typeof fullInfo === "object" && fullInfo !== null ? fullInfo.fullInfo : fullInfo;
+        const params = new URLSearchParams({
+            dir: dir || ".",
             recurse: recurse?.toString() ?? "",
             split: split?.toString() ?? ""
-        })}`);
+        });
+        if (resolvedFullInfo !== undefined) {
+            params.set("full_info", String(resolvedFullInfo));
+        }
+        const response = await this.client.fetchApi(`/userdata?${params}`);
         if (response.status === 404)
             return [];
         if (response.status !== 200) {
             throw new Error(`Error getting user data list '${dir}': ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+    }
+    /**
+     * Lists structured files and directories in the user's data storage (`GET /v2/userdata`).
+     * @param relativePath Optional relative directory path within user data root (defaults to `""`).
+     */
+    async listUserDataV2(relativePath = "") {
+        const query = relativePath ? `?${new URLSearchParams({ path: relativePath })}` : "";
+        const response = await this.client.fetchApi(`/v2/userdata${query}`);
+        if (response.status === 404) {
+            return [];
+        }
+        if (!response.ok) {
+            throw new Error(`Error getting v2 user data list '${relativePath}': ${response.status} ${response.statusText}`);
         }
         return response.json();
     }

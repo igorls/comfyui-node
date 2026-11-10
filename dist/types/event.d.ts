@@ -22,7 +22,7 @@ export type TEventStatus = {
     /**
      * Session ID
      */
-    sid: string;
+    sid?: string;
 };
 /**
  * Type representing execution event data structure
@@ -32,6 +32,14 @@ export type TExecution = {
      * The prompt ID
      */
     prompt_id: string;
+    /**
+     * Server epoch timestamp in milliseconds when present
+     */
+    timestamp?: number;
+    /**
+     * Optional workflow ID echoed when workflow_metadata is attached
+     */
+    workflow_id?: string;
 };
 /**
  * Type representing executing event data structure
@@ -87,8 +95,12 @@ export type TNotification = Partial<TExecution> & {
     [key: string]: unknown;
 };
 export interface TProgressStateNode {
+    value?: number;
+    max?: number;
+    state?: "pending" | "running" | "finished" | "error" | string;
     node_id?: string;
     display_node_id?: string;
+    parent_node_id?: string | null;
     real_node_id?: string;
     prompt_id?: string;
     class_type?: string;
@@ -148,7 +160,7 @@ export type TExecutionError = TExecution & {
     /**
      * Outputs captured at the failing node, when available
      */
-    current_outputs?: Record<string, unknown>;
+    current_outputs?: Record<string, unknown> | string[];
 };
 /**
  * Type representing execution interrupted event data structure
@@ -170,7 +182,7 @@ export type TExecutionInterrupted = TExecution & {
 /**
  * Union type of all ComfyUI API event keys
  */
-export type ComfyApiEventKey = "all" | "auth_error" | "connection_error" | "auth_success" | "status" | "progress" | "progress_state" | "notification" | "executing" | "executed" | "disconnected" | "execution_success" | "execution_start" | "execution_error" | "execution_interrupted" | "execution_cached" | "queue_error" | "reconnected" | "reconnection_failed" | "connected" | "log" | "terminal" | "reconnecting" | "b_preview" | "b_preview_meta" | "b_text" | "b_text_meta" | "b_preview_raw" | "node_text_update" | "websocket_unavailable" | "shutdown_started" | "shutdown_complete";
+export type ComfyApiEventKey = "all" | "auth_error" | "connection_error" | "auth_success" | "status" | "feature_flags" | "asset_export" | "progress" | "progress_state" | "notification" | "executing" | "executed" | "disconnected" | "execution_success" | "execution_start" | "execution_error" | "execution_interrupted" | "execution_cached" | "queue_error" | "reconnected" | "reconnection_failed" | "connected" | "log" | "terminal" | "reconnecting" | "b_preview" | "b_preview_meta" | "b_text" | "b_text_meta" | "b_preview_raw" | "node_text_update" | "websocket_unavailable" | "shutdown_started" | "shutdown_complete";
 /**
  * Type mapping ComfyUI API event keys to their respective CustomEvent types
  */
@@ -210,6 +222,14 @@ export type TComfyAPIEventMap = {
      * Status update event
      */
     status: CustomEvent<TEventStatus>;
+    /**
+     * Server feature flags negotiated over WebSocket
+     */
+    feature_flags: CustomEvent<Record<string, unknown>>;
+    /**
+     * Asset export task progress/completion event
+     */
+    asset_export: CustomEvent<Record<string, unknown>>;
     /**
      * Disconnected event
      */

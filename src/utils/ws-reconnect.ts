@@ -79,23 +79,28 @@ export function runWebSocketReconnect(api: ComfyApi, factory: () => void, opts: 
       api.dispatchEvent(new CustomEvent("log", { detail: { fnName: "ws-reconnect", message: "Factory error", data: err } }));
     }
 
-    if (!aborted && attempt < maxAttempts) {
+    if (!aborted && attempt <= maxAttempts) {
       const delay = computeDelay();
       pendingTimer = scheduler(() => {
+        pendingTimer = null;
         if (aborted) return;
         const s: WebSocket | null = (api as any).socket;
-        if (!s) {
-          tryReconnect();
-        } else if (s.readyState === WebSocket.OPEN || s.readyState === WebSocket.CONNECTING) {
+        if (s && s.readyState === WebSocket.OPEN) {
           api.dispatchEvent(new CustomEvent("log", { detail: { fnName: "ws-reconnect", message: "Reconnection successful" } }));
-        } else {
+          return;
+        }
+        if (attempt < maxAttempts) {
           tryReconnect();
+        } else {
+          api.releaseSocket();
+          if (!aborted) {
+            api.dispatchEvent(new CustomEvent("reconnection_failed"));
+          }
         }
       }, delay);
-    } else {
-      if (!aborted) {
-        api.dispatchEvent(new CustomEvent("reconnection_failed"));
-      }
+    } else if (!aborted) {
+      api.releaseSocket();
+      api.dispatchEvent(new CustomEvent("reconnection_failed"));
     }
   };
 
@@ -104,9 +109,9 @@ export function runWebSocketReconnect(api: ComfyApi, factory: () => void, opts: 
     abort() {
       if (aborted) return;
       aborted = true;
-      if (pendingTimer && typeof pendingTimer === "object" && "ref" in pendingTimer) {
-        // Node.js Timeout object: clear via clearTimeout
+      if (pendingTimer !== null) {
         try { clearTimeout(pendingTimer as any); } catch {}
+        pendingTimer = null;
       }
       api.dispatchEvent(new CustomEvent("log", { detail: { fnName: "ws-reconnect", message: "Reconnection aborted" } }));
     },

@@ -128,10 +128,11 @@ export class PromptBuilder {
             /**
              * Handle encode path if needed, use for load models path
              */
-            if (encodeOs === OSType.NT && typeof valueToSet === "string") {
+            if ((encodeOs === OSType.NT || encodeOs === OSType.WIN32) && typeof valueToSet === "string") {
                 valueToSet = encodeNTPath(valueToSet);
             }
-            else if (encodeOs === OSType.POSIX && typeof valueToSet === "string") {
+            else if ((encodeOs === OSType.POSIX || encodeOs === OSType.LINUX || encodeOs === OSType.DARWIN) &&
+                typeof valueToSet === "string") {
                 valueToSet = encodePosixPath(valueToSet);
             }
             /**
@@ -177,10 +178,11 @@ export class PromptBuilder {
             /**
              * Handle encode path if needed, use for load models path
              */
-            if (encodeOs === OSType.NT && typeof valueToSet === "string") {
+            if ((encodeOs === OSType.NT || encodeOs === OSType.WIN32) && typeof valueToSet === "string") {
                 valueToSet = encodeNTPath(valueToSet);
             }
-            else if (encodeOs === OSType.POSIX && typeof valueToSet === "string") {
+            else if ((encodeOs === OSType.POSIX || encodeOs === OSType.LINUX || encodeOs === OSType.DARWIN) &&
+                typeof valueToSet === "string") {
                 valueToSet = encodePosixPath(valueToSet);
             }
             const keys = key.split(".");

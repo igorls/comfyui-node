@@ -28,11 +28,11 @@ export declare const ComfyRecipesInputSchema: z.ZodObject<{
     }>>>;
     recipe: z.ZodOptional<z.ZodString>;
     category: z.ZodDefault<z.ZodOptional<z.ZodEnum<{
-        video: "video";
+        "3d": "3d";
+        all: "all";
         audio: "audio";
         image: "image";
-        all: "all";
-        "3d": "3d";
+        video: "video";
     }>>>;
     installedOnly: z.ZodDefault<z.ZodOptional<z.ZodBoolean>>;
     prompt: z.ZodOptional<z.ZodString>;
@@ -55,10 +55,10 @@ export type ComfyValidateInput = z.infer<typeof ComfyValidateInputSchema>;
  */
 export declare const ComfyWorkflowsInputSchema: z.ZodObject<{
     action: z.ZodDefault<z.ZodOptional<z.ZodEnum<{
-        list: "list";
-        inspect: "inspect";
-        save: "save";
         delete: "delete";
+        inspect: "inspect";
+        list: "list";
+        save: "save";
     }>>>;
     workflow: z.ZodOptional<z.ZodUnion<readonly [z.ZodString, z.ZodRecord<z.ZodString, z.ZodAny>]>>;
     name: z.ZodOptional<z.ZodString>;
@@ -104,10 +104,10 @@ export declare const ComfyInspectInputSchema: z.ZodObject<{
     runId: z.ZodString;
     candidateIndex: z.ZodDefault<z.ZodOptional<z.ZodNumber>>;
     mode: z.ZodOptional<z.ZodEnum<{
-        image: "image";
+        compare: "compare";
         contact_sheet: "contact_sheet";
         crop: "crop";
-        compare: "compare";
+        image: "image";
         original: "original";
     }>>;
     crop: z.ZodOptional<z.ZodObject<{
@@ -150,8 +150,8 @@ export type ComfyReviseInput = z.infer<typeof ComfyReviseInputSchema>;
 export declare const ComfyJobInputSchema: z.ZodObject<{
     runId: z.ZodString;
     action: z.ZodDefault<z.ZodOptional<z.ZodEnum<{
-        status: "status";
         cancel: "cancel";
+        status: "status";
         wait: "wait";
     }>>>;
     timeoutMs: z.ZodDefault<z.ZodOptional<z.ZodNumber>>;

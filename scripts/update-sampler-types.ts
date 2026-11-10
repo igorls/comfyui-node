@@ -4,7 +4,7 @@
  * Script to update sampler and scheduler types from the official ComfyUI repository
  * 
  * This script fetches the latest sampler names from:
- * https://github.com/comfyanonymous/ComfyUI/blob/master/comfy/samplers.py
+ * https://github.com/Comfy-Org/ComfyUI/blob/master/comfy/samplers.py
  * 
  * And updates the TSamplerName and TSchedulerName types in src/types/sampler.ts
  */
@@ -17,7 +17,7 @@ async function updateSamplerTypes() {
   
   try {
     // Fetch the samplers.py file from the ComfyUI repository
-    const response = await fetch("https://raw.githubusercontent.com/comfyanonymous/ComfyUI/master/comfy/samplers.py");
+    const response = await fetch("https://raw.githubusercontent.com/Comfy-Org/ComfyUI/master/comfy/samplers.py");
     
     if (!response.ok) {
       throw new Error(`Failed to fetch samplers.py: ${response.status} ${response.statusText}`);

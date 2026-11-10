@@ -5,6 +5,10 @@ import { AvailableModels, RecipeCatalog } from "./recipe-catalog.js";
 export type ComfyInspectOptions = Partial<ComfyInspectInput> & {
     runId: string;
 };
+export interface McpSessionOptions {
+    /** Maximum number of terminal RunRecords retained in memory (default 200; 0 retains all). */
+    maxRetainedRuns?: number;
+}
 export declare class McpGenerationSession {
     private client;
     private catalog;
@@ -13,7 +17,9 @@ export declare class McpGenerationSession {
     private promptToRunId;
     private cachedNodeDefs;
     private cachedNodeDefsTime;
-    constructor(client: ComfyApi, catalog: WorkflowCatalog, recipeCatalog?: RecipeCatalog);
+    private maxRetainedRuns;
+    constructor(client: ComfyApi, catalog: WorkflowCatalog, recipeCatalog?: RecipeCatalog, options?: McpSessionOptions);
+    private evictOldTerminalRuns;
     getClient(): ComfyApi;
     getCatalog(): WorkflowCatalog;
     getRecipeCatalog(): RecipeCatalog;

@@ -190,6 +190,11 @@ export declare class ComfyApi extends TypedEventTarget<TComfyAPIEventMap> {
     private testCredentials;
     private testFeatures;
     /**
+     * Compose merged default + credential + per-call request headers.
+     * @internal
+     */
+    getRequestHeaders(callerHeaders?: Record<string, string>): Record<string, string>;
+    /**
      * Fetches data from the API.
      *
      * @param route - The route to fetch data from.

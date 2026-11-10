@@ -1,17 +1,31 @@
 import { ComfyApi } from "../client.js";
-import { ModelFile, ModelFolder, ModelPreviewResponse } from "../types/api.js";
+import { ModelFile, ModelFolder, ModelPreviewResponse, SafetensorsMetadata } from "../types/api.js";
 import { FeatureBase } from "./base.js";
-/** Experimental model browsing + preview retrieval. */
+/** Model browsing, safetensors metadata inspection, and preview retrieval. */
 export declare class ModelFeature extends FeatureBase {
     constructor(client: ComfyApi);
     /**
-     * Retrieves a list of all available model folders.
+     * Lists all registered model folder categories on the server (`GET /models`, e.g. `checkpoints`, `loras`, `diffusion_models`, `vae`, `text_encoders`).
+     */
+    getModelTypes(): Promise<string[]>;
+    /**
+     * Lists all model filenames inside a specific model folder (`GET /models/{folder}`).
+     * Returns an empty array if the folder does not exist (HTTP 404).
+     */
+    getModelsInFolder(folder: string): Promise<string[]>;
+    /**
+     * Reads the `.safetensors` `__metadata__` header for a model file (`GET /view_metadata/{folder}?filename=...`).
+     * Returns `null` when the file is not found, is not a `.safetensors` file, or contains no `__metadata__`.
+     */
+    getModelMetadata(folder: string, filename: string): Promise<SafetensorsMetadata | null>;
+    /**
+     * Retrieves a list of all available model folders (`GET /experiment/models`).
      * @experimental API that may change in future versions
      * @returns A promise that resolves to an array of ModelFolder objects.
      */
     getModelFolders(): Promise<ModelFolder[]>;
     /**
-     * Retrieves a list of all model files in a specific folder.
+     * Retrieves a list of all model files with file metadata in a specific folder (`GET /experiment/models/{folder}`).
      * @experimental API that may change in future versions
      * @param folder - The name of the model folder.
      * @returns A promise that resolves to an array of ModelFile objects.
